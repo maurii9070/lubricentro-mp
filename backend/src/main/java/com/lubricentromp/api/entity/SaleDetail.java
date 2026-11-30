@@ -1,7 +1,10 @@
 package com.lubricentromp.api.entity;
 
+import com.lubricentromp.api.enums.PriceType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -41,4 +44,8 @@ public class SaleDetail {
 
     @Column(name = "unit_price_snapshot", nullable = false, precision = 10, scale = 2)
     private BigDecimal unitPriceSnapshot;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "price_type", length = 20)
+    private PriceType priceType;
 }

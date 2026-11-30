@@ -3,6 +3,7 @@ package com.lubricentromp.api.service;
 import com.lubricentromp.api.dto.DailyClosingOperationResponse;
 import com.lubricentromp.api.dto.DailyClosingReportResponse;
 import com.lubricentromp.api.dto.DrumConsumptionResponse;
+import com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse;
 import com.lubricentromp.api.dto.PaymentMethodTotalResponse;
 import com.lubricentromp.api.entity.Sale;
 import com.lubricentromp.api.entity.SalePayment;
@@ -15,6 +16,7 @@ import com.lubricentromp.api.enums.Shift;
 import com.lubricentromp.api.enums.StockLocation;
 import com.lubricentromp.api.exception.BusinessRuleException;
 import com.lubricentromp.api.mapper.SaleMapper;
+import com.lubricentromp.api.repository.SaleDetailRepository;
 import com.lubricentromp.api.repository.SalePaymentRepository;
 import com.lubricentromp.api.repository.SaleRepository;
 import com.lubricentromp.api.repository.StockMovementRepository;
@@ -36,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReportService {
 
     private static final String ALL_SHIFTS_LABEL = "TODOS";
+    private static final String DRUM_CATEGORY_NAME = "Aceite Tambor";
     private static final Map<Shift, String> SHIFT_LABELS = Map.of(
             Shift.MORNING, "MAÑANA",
             Shift.AFTERNOON, "TARDE"
@@ -47,17 +50,20 @@ public class ReportService {
 
     private final SaleRepository saleRepository;
     private final SalePaymentRepository salePaymentRepository;
+    private final SaleDetailRepository saleDetailRepository;
     private final StockMovementRepository stockMovementRepository;
     private final VehicleServiceRepository vehicleServiceRepository;
 
     public ReportService(
             SaleRepository saleRepository,
             SalePaymentRepository salePaymentRepository,
+            SaleDetailRepository saleDetailRepository,
             StockMovementRepository stockMovementRepository,
             VehicleServiceRepository vehicleServiceRepository
     ) {
         this.saleRepository = saleRepository;
         this.salePaymentRepository = salePaymentRepository;
+        this.saleDetailRepository = saleDetailRepository;
         this.stockMovementRepository = stockMovementRepository;
         this.vehicleServiceRepository = vehicleServiceRepository;
     }
@@ -106,6 +112,31 @@ public class ReportService {
             ));
         }
 
+        List<DrumPriceTypeConsumptionResponse> drumPriceTypeConsumption = shift == null
+                ? saleDetailRepository.sumDrumSalesByPriceTypeBetween(
+                        SaleStatus.COMPLETED,
+                        from,
+                        to,
+                        DRUM_CATEGORY_NAME
+                )
+                : saleDetailRepository.sumDrumSalesByPriceTypeAndShiftBetween(
+                        SaleStatus.COMPLETED,
+                        shift,
+                        from,
+                        to,
+                        DRUM_CATEGORY_NAME
+                );
+        List<DrumPriceTypeConsumptionResponse> normalizedDrumPriceTypeConsumption = drumPriceTypeConsumption
+                .stream()
+                .map(item -> new DrumPriceTypeConsumptionResponse(
+                        item.productId(),
+                        item.productName(),
+                        item.priceType(),
+                        SaleMapper.normalizeQuantity(item.liters()),
+                        SaleMapper.normalizeMoney(item.amount())
+                ))
+                .toList();
+
         return new DailyClosingReportResponse(
                 date,
                 shift,
@@ -115,7 +146,8 @@ public class ReportService {
                 totalAmount,
                 completePaymentMethods(totalsByMethod),
                 buildOperations(sales),
-                drumConsumption
+                drumConsumption,
+                normalizedDrumPriceTypeConsumption
         );
     }
 

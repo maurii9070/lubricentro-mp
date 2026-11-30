@@ -14,6 +14,7 @@ import { StockMovementsSheet } from '@/components/inventory/StockMovementsSheet'
 
 import { listProducts } from '@/api/productApi';
 import { listCategories } from '@/api/categoryApi';
+import { isLooseOilCategory } from '@/constants/categories';
 import { toast } from 'sonner';
 
 import type { CategoryResponse, ProductResponse } from '@/types/product';
@@ -25,6 +26,7 @@ export function InventoryPage() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [brandFilter, setBrandFilter] = useState('all');
   const [lowStockOnly, setLowStockOnly] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -66,13 +68,27 @@ export function InventoryPage() {
     };
   }, []);
 
+  const brands = useMemo(
+    () =>
+      Array.from(
+        new Set(products.map((product) => product.brand).filter((brand): brand is string => !!brand))
+      ).sort((a, b) => a.localeCompare(b)),
+    [products]
+  );
+
   const filteredProducts = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return products.filter((product) => {
       if (categoryId !== null && product.categoryId !== categoryId) {
         return false;
       }
+      if (brandFilter !== 'all' && product.brand !== brandFilter) {
+        return false;
+      }
       if (lowStockOnly) {
+        if (isLooseOilCategory(product.categoryName)) {
+          return false;
+        }
         const total = product.localStock + product.warehouseStock;
         if (!(total === 0 || total <= product.minStock)) {
           return false;
@@ -90,7 +106,7 @@ export function InventoryPage() {
       }
       return true;
     });
-  }, [products, searchTerm, categoryId, lowStockOnly]);
+  }, [products, searchTerm, categoryId, brandFilter, lowStockOnly]);
 
   function handleNewProduct() {
     setEditingProduct(null);
@@ -176,6 +192,29 @@ export function InventoryPage() {
               {categories.map((category) => (
                 <SelectItem key={category.id} value={String(category.id)}>
                   {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="md:w-56">
+          <Select
+            value={brandFilter}
+            onValueChange={(value) => setBrandFilter(value ?? 'all')}
+            items={[
+              { value: 'all', label: 'Todas las marcas' },
+              ...brands.map((brand) => ({ value: brand, label: brand })),
+            ]}
+          >
+            <SelectTrigger className="h-9 w-full">
+              <SelectValue className="truncate" placeholder="Todas las marcas" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las marcas</SelectItem>
+              {brands.map((brand) => (
+                <SelectItem key={brand} value={brand}>
+                  {brand}
                 </SelectItem>
               ))}
             </SelectContent>

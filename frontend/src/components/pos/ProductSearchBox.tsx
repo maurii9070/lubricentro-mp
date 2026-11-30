@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 import { searchProducts } from '@/api/productApi';
+import { isLooseOilCategory } from '@/constants/categories';
 import { toast } from 'sonner';
 
 import type { ProductResponse } from '@/types/product';
@@ -17,8 +18,6 @@ interface ProductSearchBoxProps {
   onAddProduct: (product: ProductResponse) => void;
   onAddManualItem: (description: string, unitPrice: number) => void;
 }
-
-const DRUM_CATEGORY_NAME = 'Aceite Tambor';
 
 export function ProductSearchBox({
   openDrumsByProduct,
@@ -120,7 +119,7 @@ export function ProductSearchBox({
                 {!loading && results.length > 0 && (
                   <CommandGroup heading="Productos">
                     {results.map((product) => {
-                      const isDrumOil = product.categoryName === DRUM_CATEGORY_NAME;
+                      const isDrumOil = isLooseOilCategory(product.categoryName);
                       const drumRemaining = isDrumOil
                         ? (openDrumsByProduct.get(product.id) ?? 0)
                         : null;
@@ -139,10 +138,18 @@ export function ProductSearchBox({
                         >
                           <div className="flex min-w-0 flex-col">
                             <span className="truncate text-sm font-medium">
-                              {product.code} — {product.name}
+                              {product.code ? `${product.code} — ${product.name}` : product.name}
                             </span>
                             <span className="truncate text-xs text-muted-foreground">
-                              {product.brand} · ${product.listPrice.toFixed(2)}
+                              {product.brand} · Particular ${product.listPrice.toFixed(2)}
+                              {isDrumOil && (
+                                <>
+                                  {' · Service '}
+                                  {product.servicePrice != null
+                                    ? `$${product.servicePrice.toFixed(2)}`
+                                    : 'sin definir'}
+                                </>
+                              )}
                             </span>
                           </div>
                           <div className="shrink-0 text-right text-xs">

@@ -4,6 +4,8 @@ export type OperationType = 'QUICK_SALE' | 'SERVICE';
 
 export type PaymentMethod = 'CASH' | 'TRANSFER' | 'DEBIT' | 'CREDIT' | 'QR';
 
+export type PriceType = 'PARTICULAR' | 'SERVICE';
+
 export interface ApiErrorResponse {
   timestamp: string;
   status: number;

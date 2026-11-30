@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { OperationType, PaymentMethod } from '@/types/common';
+import type { OperationType, PaymentMethod, PriceType } from '@/types/common';
 import type { VehicleResponse } from '@/types/vehicle';
 
 export interface PosCartItem {
@@ -12,6 +12,10 @@ export interface PosCartItem {
   quantity: number;
   unitPrice: number;
   isManual: boolean;
+  priceType: PriceType | null;
+  particularPrice: number | null;
+  servicePrice: number | null;
+  isPriceOverridden: boolean;
 }
 
 export interface PosPayment {
@@ -78,7 +82,28 @@ export const usePosStore = create<PosState>((set, get) => ({
   isTotalOverridden: false,
   payments: [{ paymentMethod: 'CASH', amount: 0 }],
 
-  setOperationType: (value) => set({ operationType: value }),
+  setOperationType: (value) =>
+    set((state) => {
+      const items = state.items.map((item) => {
+        if (!item.isDrumOil || item.isManual) {
+          return item;
+        }
+        const priceType: PriceType =
+          value === 'SERVICE' && item.servicePrice != null ? 'SERVICE' : 'PARTICULAR';
+        const defaultPrice =
+          priceType === 'SERVICE' ? item.servicePrice : item.particularPrice;
+        const unitPrice = item.isPriceOverridden
+          ? item.unitPrice
+          : (defaultPrice ?? item.unitPrice);
+        return { ...item, priceType, unitPrice };
+      });
+      const subtotal = normalizeMoney(calculateSubtotal(items));
+      return {
+        operationType: value,
+        items,
+        totalCharged: state.isTotalOverridden ? state.totalCharged : subtotal,
+      };
+    }),
 
   setOperationDate: (value) => set({ operationDate: value }),
 
@@ -122,7 +147,7 @@ export const usePosStore = create<PosState>((set, get) => ({
   updateItemUnitPrice: (key, unitPrice) => {
     set((state) => {
       const items = state.items.map((item) =>
-        item.key === key ? { ...item, unitPrice } : item
+        item.key === key ? { ...item, unitPrice, isPriceOverridden: true } : item
       );
       const subtotal = normalizeMoney(calculateSubtotal(items));
       return {

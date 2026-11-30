@@ -33,6 +33,7 @@ import com.lubricentromp.api.enums.DrumStatus;
 import com.lubricentromp.api.enums.MovementType;
 import com.lubricentromp.api.enums.OperationType;
 import com.lubricentromp.api.enums.PaymentMethod;
+import com.lubricentromp.api.enums.PriceType;
 import com.lubricentromp.api.enums.SaleStatus;
 import com.lubricentromp.api.enums.Shift;
 import com.lubricentromp.api.enums.StockLocation;
@@ -215,6 +216,130 @@ class SaleServiceTest {
         assertEquals(100L, captor.getValue().getSale().getId());
         assertEquals(5L, captor.getValue().getVehicle().getId());
         assertEquals(50000, captor.getValue().getMileage());
+    }
+
+    @Test
+    void createServiceShouldUseServicePriceForDrumOil() {
+        Product oil = product(10L, "AT-0W20", "Aceite 0W20", "Aceite Tambor", "17000.00", 3, true, true);
+        oil.setServicePrice(new BigDecimal("15000.00"));
+        Vehicle vehicle = vehicle(5L, "AB123CD", "Peugeot 408");
+        OilDrum drum = drum(50L, oil, "20.00");
+
+        when(vehicleRepository.findById(5L)).thenReturn(Optional.of(vehicle));
+        when(productRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(oil));
+        when(oilDrumRepository.findByProductIdAndStatusForUpdate(10L, DrumStatus.OPEN))
+                .thenReturn(List.of(drum));
+        stubSaleSave(100L);
+        stubDetailSave();
+        stubPaymentSave();
+        when(vehicleServiceRepository.save(any(VehicleService.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        SaleResponse response = saleService.createSale(new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.SERVICE,
+                new BigDecimal("67500.00"),
+                null,
+                new VehicleServiceRequest(5L, 50000, null),
+                List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("67500.00")))
+        ));
+
+        assertEquals(0, new BigDecimal("15000.00").compareTo(response.items().get(0).unitPrice()));
+        assertEquals(0, new BigDecimal("67500.00").compareTo(response.items().get(0).subtotal()));
+        assertEquals(PriceType.SERVICE, response.items().get(0).priceType());
+    }
+
+    @Test
+    void createQuickSaleShouldUseParticularPriceForDrumOil() {
+        Product oil = product(10L, "AT-10W40", "Aceite 10W40", "Aceite Tambor", "12000.00", 3, true, true);
+        oil.setServicePrice(new BigDecimal("9000.00"));
+        OilDrum drum = drum(50L, oil, "20.00");
+
+        when(productRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(oil));
+        when(oilDrumRepository.findByProductIdAndStatusForUpdate(10L, DrumStatus.OPEN))
+                .thenReturn(List.of(drum));
+        stubSaleSave(100L);
+        stubDetailSave();
+        stubPaymentSave();
+
+        SaleResponse response = saleService.createSale(new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.QUICK_SALE,
+                new BigDecimal("54000.00"),
+                null,
+                null,
+                List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("54000.00")))
+        ));
+
+        assertEquals(0, new BigDecimal("12000.00").compareTo(response.items().get(0).unitPrice()));
+        assertEquals(PriceType.PARTICULAR, response.items().get(0).priceType());
+    }
+
+    @Test
+    void createServiceShouldFallbackToParticularWhenDrumHasNoServicePrice() {
+        Product oil = product(10L, "AT-20W50", "Aceite 20W50", "Aceite Tambor", "8500.00", 3, true, true);
+        Vehicle vehicle = vehicle(5L, "AB123CD", "Peugeot 408");
+        OilDrum drum = drum(50L, oil, "20.00");
+
+        when(vehicleRepository.findById(5L)).thenReturn(Optional.of(vehicle));
+        when(productRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(oil));
+        when(oilDrumRepository.findByProductIdAndStatusForUpdate(10L, DrumStatus.OPEN))
+                .thenReturn(List.of(drum));
+        stubSaleSave(100L);
+        stubDetailSave();
+        stubPaymentSave();
+        when(vehicleServiceRepository.save(any(VehicleService.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        SaleResponse response = saleService.createSale(new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.SERVICE,
+                new BigDecimal("38250.00"),
+                null,
+                new VehicleServiceRequest(5L, 50000, null),
+                List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("38250.00")))
+        ));
+
+        assertEquals(0, new BigDecimal("8500.00").compareTo(response.items().get(0).unitPrice()));
+        assertEquals(PriceType.PARTICULAR, response.items().get(0).priceType());
+    }
+
+    @Test
+    void createServiceShouldKeepServicePriceTypeWhenUnitPriceIsOverridden() {
+        Product oil = product(10L, "AT-0W20", "Aceite 0W20", "Aceite Tambor", "17000.00", 3, true, true);
+        oil.setServicePrice(new BigDecimal("15000.00"));
+        Vehicle vehicle = vehicle(5L, "AB123CD", "Peugeot 408");
+        OilDrum drum = drum(50L, oil, "20.00");
+
+        when(vehicleRepository.findById(5L)).thenReturn(Optional.of(vehicle));
+        when(productRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(oil));
+        when(oilDrumRepository.findByProductIdAndStatusForUpdate(10L, DrumStatus.OPEN))
+                .thenReturn(List.of(drum));
+        stubSaleSave(100L);
+        stubDetailSave();
+        stubPaymentSave();
+        when(vehicleServiceRepository.save(any(VehicleService.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        SaleResponse response = saleService.createSale(new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.SERVICE,
+                new BigDecimal("63000.00"),
+                null,
+                new VehicleServiceRequest(5L, 50000, null),
+                List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), new BigDecimal("14000.00"))),
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("63000.00")))
+        ));
+
+        assertEquals(0, new BigDecimal("14000.00").compareTo(response.items().get(0).unitPrice()));
+        assertEquals(PriceType.SERVICE, response.items().get(0).priceType());
     }
 
     @Test

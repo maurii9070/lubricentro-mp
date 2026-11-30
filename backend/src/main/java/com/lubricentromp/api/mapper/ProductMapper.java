@@ -36,6 +36,7 @@ public class ProductMapper {
                 product.getWarehouseStock(),
                 product.getMinStock(),
                 product.getListPrice(),
+                product.getServicePrice(),
                 product.isActive()
         );
     }
@@ -53,6 +54,7 @@ public class ProductMapper {
         product.setWarehouseStock(request.warehouseStock());
         product.setMinStock(request.minStock());
         product.setListPrice(request.listPrice());
+        product.setServicePrice(request.servicePrice());
     }
 
     private static String normalizeNullable(String value) {

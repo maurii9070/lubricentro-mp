@@ -83,7 +83,14 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
             <TableBody>
               {sale.items.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell>{item.description}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span>{item.description}</span>
+                      {item.priceType === 'SERVICE' && (
+                        <span className="text-xs text-muted-foreground">Tarifa service</span>
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {currencyFormatter.format(item.unitPrice)}

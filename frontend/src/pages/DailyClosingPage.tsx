@@ -15,7 +15,12 @@ import { toast } from 'sonner';
 import { getDailyClosingReport } from '@/api/reportApi';
 import { cancelSale } from '@/api/saleApi';
 
-import type { DailyClosingOperationResponse, DailyClosingReportResponse, DrumConsumptionResponse } from '@/types/report';
+import type {
+  DailyClosingOperationResponse,
+  DailyClosingReportResponse,
+  DrumConsumptionResponse,
+  DrumPriceTypeConsumptionResponse,
+} from '@/types/report';
 import type { PaymentMethod } from '@/types/common';
 
 const currencyFormatter = new Intl.NumberFormat('es-AR', {
@@ -41,6 +46,12 @@ const paymentOrder: PaymentMethod[] = ['CASH', 'TRANSFER', 'DEBIT', 'CREDIT', 'Q
 const operationTypeLabels: Record<string, string> = {
   QUICK_SALE: 'Venta Rápida',
   SERVICE: 'Service',
+};
+
+const priceTypeLabels: Record<string, string> = {
+  PARTICULAR: 'Particular',
+  SERVICE: 'Service',
+  UNCLASSIFIED: 'Sin clasificar',
 };
 
 const shiftLabels: Record<string, string> = {
@@ -148,6 +159,15 @@ export function DailyClosingPage() {
       lines.push('*Litros descontados por tambor:*');
       for (const drum of report.drumConsumption) {
         lines.push(`  • ${drum.productName}: ${numberFormatter.format(drum.consumedLiters)} L descontados`);
+      }
+    }
+    if (report.drumPriceTypeConsumption.length > 0) {
+      lines.push('');
+      lines.push('*Ventas de tambores por tarifa:*');
+      for (const item of report.drumPriceTypeConsumption) {
+        lines.push(
+          `  • ${item.productName} (${priceTypeLabels[item.priceType ?? 'UNCLASSIFIED']}): ${numberFormatter.format(item.liters)} L - ${currencyFormatter.format(item.amount)}`
+        );
       }
     }
     const text = lines.join('\n');
@@ -264,6 +284,52 @@ export function DailyClosingPage() {
                     </CardHeader>
                   </Card>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* Ventas de tambores por tarifa */}
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold tracking-tight">Ventas de tambores por tarifa</h2>
+            {report.drumPriceTypeConsumption.length === 0 ? (
+              <Card>
+                <CardContent className="py-6 text-center text-sm text-muted-foreground">
+                  Sin ventas de tambores en el período.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Producto</TableHead>
+                      <TableHead>Tarifa</TableHead>
+                      <TableHead className="text-right">Litros</TableHead>
+                      <TableHead className="text-right">Importe</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {report.drumPriceTypeConsumption.map((item: DrumPriceTypeConsumptionResponse) => (
+                      <TableRow key={`${item.productId}-${item.priceType ?? 'UNCLASSIFIED'}`}>
+                        <TableCell>{item.productName}</TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={item.priceType === 'SERVICE' ? 'default' : 'outline'}
+                            className="text-xs"
+                          >
+                            {priceTypeLabels[item.priceType ?? 'UNCLASSIFIED']}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {numberFormatter.format(item.liters)} L
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {currencyFormatter.format(item.amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
             )}
           </div>

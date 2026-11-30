@@ -1,4 +1,4 @@
-import type { OperationType, PaymentMethod, Shift } from '@/types/common';
+import type { OperationType, PaymentMethod, PriceType, Shift } from '@/types/common';
 import type { StockMovementResponse } from '@/types/stockMovement';
 
 export interface SaleDetailRequest {
@@ -37,6 +37,7 @@ export interface SaleDetailResponse {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  priceType: PriceType | null;
 }
 
 export interface SalePaymentResponse {

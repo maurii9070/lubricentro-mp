@@ -31,10 +31,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("""
             SELECT p FROM Product p
             WHERE p.active = true
+              AND p.category.name <> :excludedCategoryName
               AND (p.localStock + p.warehouseStock) <= p.minStock
-            ORDER BY p.name ASC
+            ORDER BY p.category.name ASC, p.name ASC
             """)
-    List<Product> findLowStockProducts();
+    List<Product> findLowStockProducts(@Param("excludedCategoryName") String excludedCategoryName);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id")

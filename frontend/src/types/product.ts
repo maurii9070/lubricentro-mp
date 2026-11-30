@@ -10,6 +10,7 @@ export interface ProductResponse {
   warehouseStock: number;
   minStock: number;
   listPrice: number;
+  servicePrice: number | null;
   active: boolean;
 }
 
@@ -29,6 +30,7 @@ export interface ProductRequest {
   warehouseStock: number;
   minStock: number;
   listPrice: number;
+  servicePrice?: number | null;
 }
 
 export interface TransferStockRequest {

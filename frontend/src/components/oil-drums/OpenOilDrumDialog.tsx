@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+import { isLooseOilCategory } from '@/constants/categories';
+
 import type { ProductResponse } from '@/types/product';
 import type { OpenOilDrumRequest } from '@/types/oilDrum';
 
@@ -29,7 +31,7 @@ export function OpenOilDrumDialog({
   const [submitting, setSubmitting] = useState(false);
 
   const availableProducts = products.filter(
-    (product) => product.active && product.categoryName === 'Aceite Tambor' && product.localStock >= 1
+    (product) => product.active && isLooseOilCategory(product.categoryName) && product.localStock >= 1
   );
 
   async function handleSubmit() {

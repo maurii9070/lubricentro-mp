@@ -13,6 +13,7 @@ import com.lubricentromp.api.entity.SaleDetail;
 import com.lubricentromp.api.entity.SalePayment;
 import com.lubricentromp.api.entity.Vehicle;
 import com.lubricentromp.api.entity.VehicleService;
+import com.lubricentromp.api.enums.PriceType;
 import com.lubricentromp.api.enums.SaleStatus;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -42,7 +43,8 @@ public class SaleMapper {
             Product product,
             String description,
             BigDecimal quantity,
-            BigDecimal unitPrice
+            BigDecimal unitPrice,
+            PriceType priceType
     ) {
         SaleDetail detail = new SaleDetail();
         detail.setSale(sale);
@@ -50,6 +52,7 @@ public class SaleMapper {
         detail.setDescriptionSnapshot(description.trim());
         detail.setQuantity(normalizeQuantity(quantity));
         detail.setUnitPriceSnapshot(normalizeMoney(unitPrice));
+        detail.setPriceType(priceType);
         return detail;
     }
 
@@ -117,7 +120,8 @@ public class SaleMapper {
                 detail.getDescriptionSnapshot(),
                 normalizeQuantity(detail.getQuantity()),
                 normalizeMoney(detail.getUnitPriceSnapshot()),
-                normalizeMoney(detail.getQuantity().multiply(detail.getUnitPriceSnapshot()))
+                normalizeMoney(detail.getQuantity().multiply(detail.getUnitPriceSnapshot())),
+                detail.getPriceType()
         );
     }
 

@@ -14,6 +14,7 @@ public record DailyClosingReportResponse(
         BigDecimal totalAmount,
         List<PaymentMethodTotalResponse> paymentsByMethod,
         List<DailyClosingOperationResponse> operations,
-        List<DrumConsumptionResponse> drumConsumption
+        List<DrumConsumptionResponse> drumConsumption,
+        List<DrumPriceTypeConsumptionResponse> drumPriceTypeConsumption
 ) {
 }
