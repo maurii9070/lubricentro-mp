@@ -134,6 +134,48 @@ class ProductServiceTest {
     }
 
     @Test
+    void createShouldSaveServicePriceForDrumCategory() {
+        Category category = category(1L, "Aceite Tambor", true);
+        ProductRequest request = request(1L, null, "Aceite 15W40", "VALVOLINE", true, 0, 0, 1, "8500.00", "7000.00");
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProductResponse response = productService.create(request);
+
+        assertEquals(0, new BigDecimal("7000.00").compareTo(response.servicePrice()));
+        assertEquals("Aceite Tambor", response.categoryName());
+        verify(productRepository).save(any(Product.class));
+    }
+
+    @Test
+    void createShouldAllowDrumWithoutServicePrice() {
+        Category category = category(1L, "Aceite Tambor", true);
+        ProductRequest request = request(1L, null, "Aceite 20W50", "PETRONAS", true, 0, 0, 1, "8500.00");
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProductResponse response = productService.create(request);
+
+        assertNull(response.servicePrice());
+        verify(productRepository).save(any(Product.class));
+    }
+
+    @Test
+    void createShouldRejectServicePriceForNonDrumCategory() {
+        Category category = category(1L, "Filtros", true);
+        ProductRequest request = request(1L, null, "Filtro de aceite", null, true, 0, 0, 0, "1500.00", "1000.00");
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+
+        BusinessRuleException exception = assertThrows(
+                BusinessRuleException.class,
+                () -> productService.create(request)
+        );
+
+        assertTrue(exception.getMessage().contains("Aceite Tambor"));
+        verify(productRepository, never()).save(any(Product.class));
+    }
+
+    @Test
     void updateShouldModifyProductWhenDataIsValid() {
         Category oldCategory = category(1L, "Filtros", true);
         Category newCategory = category(2L, "Aceites", true);
@@ -252,12 +294,12 @@ class ProductServiceTest {
     void listLowStockShouldDelegateToRepository() {
         Category category = category(1L, "Filtros", true);
         Product product = product(10L, "Filtro", "F-1", category, 1, 1, 2, true);
-        when(productRepository.findLowStockProducts()).thenReturn(List.of(product));
+        when(productRepository.findLowStockProducts("Aceite Tambor")).thenReturn(List.of(product));
 
         List<ProductResponse> responses = productService.listLowStock();
 
         assertEquals(1, responses.size());
-        verify(productRepository).findLowStockProducts();
+        verify(productRepository).findLowStockProducts("Aceite Tambor");
     }
 
     @Test
@@ -336,6 +378,32 @@ class ProductServiceTest {
             int minStock,
             String listPrice
     ) {
+        return request(
+                categoryId,
+                code,
+                name,
+                brand,
+                tracksStock,
+                localStock,
+                warehouseStock,
+                minStock,
+                listPrice,
+                null
+        );
+    }
+
+    private ProductRequest request(
+            Long categoryId,
+            String code,
+            String name,
+            String brand,
+            boolean tracksStock,
+            int localStock,
+            int warehouseStock,
+            int minStock,
+            String listPrice,
+            String servicePrice
+    ) {
         return new ProductRequest(
                 categoryId,
                 code,
@@ -345,7 +413,8 @@ class ProductServiceTest {
                 localStock,
                 warehouseStock,
                 minStock,
-                new BigDecimal(listPrice)
+                new BigDecimal(listPrice),
+                servicePrice == null ? null : new BigDecimal(servicePrice)
         );
     }
 

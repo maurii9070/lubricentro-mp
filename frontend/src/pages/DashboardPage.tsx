@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { OpenOilDrumDialog } from '@/components/oil-drums/OpenOilDrumDialog';
 import { OilDrumCard } from '@/components/oil-drums/OilDrumCard';
@@ -37,6 +39,11 @@ export function DashboardPage() {
   const [report, setReport] = useState<DailyClosingReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [drumDialogOpen, setDrumDialogOpen] = useState(false);
+  const [alertCategory, setAlertCategory] = useState('all');
+  const [alertBrand, setAlertBrand] = useState('all');
+  const [collapsedAlertCategories, setCollapsedAlertCategories] = useState<Set<string>>(
+    () => new Set()
+  );
   const navigate = useNavigate();
 
   async function loadData() {
@@ -86,6 +93,72 @@ export function DashboardPage() {
 
   const totalOperations =
     (report?.completedSalesCount ?? 0) + (report?.completedServicesCount ?? 0);
+
+  const alertCategories = useMemo(
+    () => Array.from(new Set(lowStock.map((product) => product.categoryName))).sort((a, b) => a.localeCompare(b)),
+    [lowStock]
+  );
+
+  const alertBrands = useMemo(
+    () =>
+      Array.from(
+        new Set(lowStock.map((product) => product.brand).filter((brand): brand is string => !!brand))
+      ).sort((a, b) => a.localeCompare(b)),
+    [lowStock]
+  );
+
+  const filteredAlerts = useMemo(
+    () =>
+      lowStock.filter((product) => {
+        if (alertCategory !== 'all' && product.categoryName !== alertCategory) {
+          return false;
+        }
+        if (alertBrand !== 'all' && product.brand !== alertBrand) {
+          return false;
+        }
+        return true;
+      }),
+    [lowStock, alertCategory, alertBrand]
+  );
+
+  const groupedAlerts = useMemo(() => {
+    const groups = new Map<string, ProductResponse[]>();
+    for (const product of filteredAlerts) {
+      const current = groups.get(product.categoryName) ?? [];
+      current.push(product);
+      groups.set(product.categoryName, current);
+    }
+    return Array.from(groups.entries())
+      .sort(([categoryA], [categoryB]) => categoryA.localeCompare(categoryB))
+      .map(([category, items]) => ({
+        category,
+        items: [...items].sort((a, b) => {
+          const totalA = a.localStock + a.warehouseStock;
+          const totalB = b.localStock + b.warehouseStock;
+          if ((totalA === 0) !== (totalB === 0)) {
+            return totalA === 0 ? -1 : 1;
+          }
+          return a.name.localeCompare(b.name);
+        }),
+        outOfStockCount: items.filter(
+          (product) => product.localStock + product.warehouseStock === 0
+        ).length,
+      }));
+  }, [filteredAlerts]);
+
+  const hasAlertFilters = alertCategory !== 'all' || alertBrand !== 'all';
+
+  function toggleAlertCategory(category: string) {
+    setCollapsedAlertCategories((current) => {
+      const next = new Set(current);
+      if (next.has(category)) {
+        next.delete(category);
+      } else {
+        next.add(category);
+      }
+      return next;
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -171,7 +244,7 @@ export function DashboardPage() {
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Alertas de stock bajo / sin stock</h2>
             <p className="text-sm text-muted-foreground">
-              Productos que alcanzaron su stock mínimo.
+              Productos envasados que alcanzaron su stock mínimo. Los aceites sueltos no se incluyen.
             </p>
           </div>
           <Button variant="outline" onClick={() => navigate('/inventario')}>
@@ -186,43 +259,152 @@ export function DashboardPage() {
             </CardContent>
           </Card>
         ) : (
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Código WEGA</TableHead>
-                  <TableHead>Nombre</TableHead>
-                  <TableHead>Categoría</TableHead>
-                  <TableHead className="text-right">Stock mostrador</TableHead>
-                  <TableHead className="text-right">Stock depósito</TableHead>
-                  <TableHead>Estado</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lowStock.map((product) => {
-                  const outOfStock = product.localStock <= 0;
+          <>
+            <div className="flex flex-col gap-3 rounded-lg border bg-background p-3 sm:flex-row sm:items-center">
+              <div className="sm:w-64">
+                <Select
+                  value={alertCategory}
+                  onValueChange={(value) => setAlertCategory(value ?? 'all')}
+                  items={[
+                    { value: 'all', label: 'Todas las categorías' },
+                    ...alertCategories.map((category) => ({ value: category, label: category })),
+                  ]}
+                >
+                  <SelectTrigger className="h-9 w-full">
+                    <SelectValue className="truncate" placeholder="Todas las categorías" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas las categorías</SelectItem>
+                    {alertCategories.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="sm:w-56">
+                <Select
+                  value={alertBrand}
+                  onValueChange={(value) => setAlertBrand(value ?? 'all')}
+                  items={[
+                    { value: 'all', label: 'Todas las marcas' },
+                    ...alertBrands.map((brand) => ({ value: brand, label: brand })),
+                  ]}
+                >
+                  <SelectTrigger className="h-9 w-full">
+                    <SelectValue className="truncate" placeholder="Todas las marcas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas las marcas</SelectItem>
+                    {alertBrands.map((brand) => (
+                      <SelectItem key={brand} value={brand}>
+                        {brand}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {hasAlertFilters && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setAlertCategory('all');
+                    setAlertBrand('all');
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              )}
+            </div>
+
+            {groupedAlerts.length === 0 ? (
+              <Card>
+                <CardContent className="py-6 text-center text-sm text-muted-foreground">
+                  No hay alertas con los filtros seleccionados.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {groupedAlerts.map((group) => {
+                  const collapsed = collapsedAlertCategories.has(group.category);
                   return (
-                    <TableRow key={product.id}>
-                      <TableCell className="font-medium">{product.code}</TableCell>
-                      <TableCell>{product.name}</TableCell>
-                      <TableCell>{product.categoryName}</TableCell>
-                      <TableCell className="text-right tabular-nums">{product.localStock}</TableCell>
-                      <TableCell className="text-right tabular-nums">{product.warehouseStock}</TableCell>
-                      <TableCell>
-                        {outOfStock ? (
-                          <Badge variant="destructive">Sin Stock</Badge>
-                        ) : (
-                          <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
-                            Stock Bajo
-                          </Badge>
+                    <Card key={group.category} className="gap-0 py-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleAlertCategory(group.category)}
+                        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                      >
+                        <span className="flex items-center gap-2">
+                          {collapsed ? (
+                            <ChevronRight className="size-4 text-muted-foreground" />
+                          ) : (
+                            <ChevronDown className="size-4 text-muted-foreground" />
+                          )}
+                          <span className="font-semibold">{group.category}</span>
+                          <Badge variant="outline">{group.items.length}</Badge>
+                        </span>
+                        {group.outOfStockCount > 0 && (
+                          <span className="text-xs text-muted-foreground">
+                            {group.outOfStockCount} sin stock
+                          </span>
                         )}
-                      </TableCell>
-                    </TableRow>
+                      </button>
+                      {!collapsed && (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Código</TableHead>
+                              <TableHead>Producto</TableHead>
+                              <TableHead>Marca</TableHead>
+                              <TableHead className="text-right">Mostrador</TableHead>
+                              <TableHead className="text-right">Depósito</TableHead>
+                              <TableHead>Estado</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {group.items.map((product) => {
+                              const outOfStock =
+                                product.localStock + product.warehouseStock === 0;
+                              return (
+                                <TableRow key={product.id}>
+                                  <TableCell className="font-medium">
+                                    {product.code ?? '-'}
+                                  </TableCell>
+                                  <TableCell>{product.name}</TableCell>
+                                  <TableCell className="text-muted-foreground">
+                                    {product.brand ?? '-'}
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums">
+                                    {product.localStock}
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums">
+                                    {product.warehouseStock}
+                                  </TableCell>
+                                  <TableCell>
+                                    {outOfStock ? (
+                                      <Badge variant="destructive">Sin Stock</Badge>
+                                    ) : (
+                                      <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
+                                        Stock Bajo
+                                      </Badge>
+                                    )}
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </Card>
                   );
                 })}
-              </TableBody>
-            </Table>
-          </Card>
+              </div>
+            )}
+          </>
         )}
       </div>
 

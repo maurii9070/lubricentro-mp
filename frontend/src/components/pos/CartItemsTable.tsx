@@ -49,6 +49,11 @@ export function CartItemsTable({
               <TableCell>
                 <div className="flex flex-col">
                   <span className="font-medium">{item.description}</span>
+                  {item.isDrumOil && item.priceType && (
+                    <span className="text-xs text-muted-foreground">
+                      Tarifa: {item.priceType === 'SERVICE' ? 'Service' : 'Particular'}
+                    </span>
+                  )}
                   {item.isDrumOil && item.drumRemainingLiters != null && (
                     <span className="text-xs text-muted-foreground">
                       Tambor abierto: {item.drumRemainingLiters} L

@@ -17,6 +17,7 @@ import com.lubricentromp.api.entity.Vehicle;
 import com.lubricentromp.api.entity.VehicleService;
 import com.lubricentromp.api.enums.DrumStatus;
 import com.lubricentromp.api.enums.OperationType;
+import com.lubricentromp.api.enums.PriceType;
 import com.lubricentromp.api.enums.SaleStatus;
 import com.lubricentromp.api.enums.StockLocation;
 import com.lubricentromp.api.exception.BusinessRuleException;
@@ -278,7 +279,7 @@ public class SaleService {
         if (unitPrice.signum() < 0) {
             throw new BusinessRuleException("El precio unitario no puede ser negativo.");
         }
-        return buildResolvedItem(sale, null, description, quantity, unitPrice, null);
+        return buildResolvedItem(sale, null, description, quantity, unitPrice, null, null);
     }
 
     private ResolvedItem resolveProductItem(Sale sale, SaleDetailRequest item, BigDecimal quantity) {
@@ -290,16 +291,21 @@ public class SaleService {
             throw new BusinessRuleException("El producto '" + product.getName() + "' está inactivo.");
         }
 
+        boolean drumProduct = isDrumProduct(product);
+        PriceType priceType = resolvePriceType(sale, product, drumProduct);
+        BigDecimal defaultPrice = priceType == PriceType.SERVICE
+                ? product.getServicePrice()
+                : product.getListPrice();
         BigDecimal unitPrice = item.customUnitPrice() != null
                 ? SaleMapper.normalizeMoney(item.customUnitPrice())
-                : SaleMapper.normalizeMoney(product.getListPrice());
+                : SaleMapper.normalizeMoney(defaultPrice);
         if (unitPrice == null || unitPrice.signum() < 0) {
             throw new BusinessRuleException("El producto '" + product.getName() + "' no tiene un precio válido.");
         }
 
         PendingMovement movement = null;
         if (product.isTracksStock()) {
-            if (isDrumProduct(product)) {
+            if (drumProduct) {
                 applyDrumDiscount(product, quantity);
                 movement = new PendingMovement(product, StockLocation.OPEN_DRUM, quantity);
             } else {
@@ -314,8 +320,18 @@ public class SaleService {
                 buildDescription(product),
                 quantity,
                 unitPrice,
+                priceType,
                 movement
         );
+    }
+
+    private PriceType resolvePriceType(Sale sale, Product product, boolean drumProduct) {
+        if (drumProduct
+                && sale.getOperationType() == OperationType.SERVICE
+                && product.getServicePrice() != null) {
+            return PriceType.SERVICE;
+        }
+        return PriceType.PARTICULAR;
     }
 
     private ResolvedItem buildResolvedItem(
@@ -324,6 +340,7 @@ public class SaleService {
             String description,
             BigDecimal quantity,
             BigDecimal unitPrice,
+            PriceType priceType,
             PendingMovement movement
     ) {
         if (description.length() > DESCRIPTION_MAX_LENGTH) {
@@ -331,7 +348,7 @@ public class SaleService {
                     "La descripción del ítem no puede superar los " + DESCRIPTION_MAX_LENGTH + " caracteres."
             );
         }
-        SaleDetail detail = saleMapper.toDetailEntity(sale, product, description, quantity, unitPrice);
+        SaleDetail detail = saleMapper.toDetailEntity(sale, product, description, quantity, unitPrice, priceType);
         BigDecimal subtotal = SaleMapper.normalizeMoney(quantity.multiply(unitPrice));
         return new ResolvedItem(detail, subtotal, movement);
     }

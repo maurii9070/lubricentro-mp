@@ -36,6 +36,8 @@ public class OilDrumMapper {
                 drum.getId(),
                 drum.getProduct().getId(),
                 drum.getProduct().getName(),
+                drum.getProduct().getBrand(),
+                drum.getProduct().getCategory().getName(),
                 capacity,
                 remaining,
                 percentage,

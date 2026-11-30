@@ -1,5 +1,6 @@
 package com.lubricentromp.api.dto;
 
+import com.lubricentromp.api.enums.PriceType;
 import java.math.BigDecimal;
 
 public record SaleDetailResponse(
@@ -8,6 +9,7 @@ public record SaleDetailResponse(
         String description,
         BigDecimal quantity,
         BigDecimal unitPrice,
-        BigDecimal subtotal
+        BigDecimal subtotal,
+        PriceType priceType
 ) {
 }

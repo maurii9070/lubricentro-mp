@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 
 import { createProduct, updateProduct } from '@/api/productApi';
+import { isLooseOilCategory } from '@/constants/categories';
 import { toast } from 'sonner';
 
 import type { CategoryResponse, ProductRequest, ProductResponse } from '@/types/product';
@@ -36,9 +37,13 @@ export function ProductFormDialog({
   const [tracksStock, setTracksStock] = useState(true);
   const [minStock, setMinStock] = useState(0);
   const [listPrice, setListPrice] = useState(0);
+  const [servicePrice, setServicePrice] = useState('');
   const [localStock, setLocalStock] = useState(0);
   const [warehouseStock, setWarehouseStock] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+
+  const selectedCategory = categories.find((category) => category.id === categoryId);
+  const isDrumCategory = isLooseOilCategory(selectedCategory?.name);
 
   useEffect(() => {
     if (!open) return;
@@ -50,6 +55,7 @@ export function ProductFormDialog({
       setTracksStock(product.tracksStock);
       setMinStock(product.minStock);
       setListPrice(product.listPrice);
+      setServicePrice(product.servicePrice != null ? String(product.servicePrice) : '');
       setLocalStock(product.localStock);
       setWarehouseStock(product.warehouseStock);
     } else {
@@ -60,6 +66,7 @@ export function ProductFormDialog({
       setTracksStock(true);
       setMinStock(0);
       setListPrice(0);
+      setServicePrice('');
       setLocalStock(0);
       setWarehouseStock(0);
     }
@@ -76,8 +83,20 @@ export function ProductFormDialog({
     }
     const price = Number(listPrice);
     if (Number.isNaN(price) || price < 0) {
-      toast.error('El precio de lista no puede ser negativo.');
+      toast.error(
+        isDrumCategory
+          ? 'El precio particular no puede ser negativo.'
+          : 'El precio de lista no puede ser negativo.'
+      );
       return;
+    }
+    let servicePriceValue: number | null = null;
+    if (isDrumCategory && servicePrice.trim() !== '') {
+      servicePriceValue = Number(servicePrice);
+      if (Number.isNaN(servicePriceValue) || servicePriceValue < 0) {
+        toast.error('El precio service no puede ser negativo.');
+        return;
+      }
     }
     setSubmitting(true);
     try {
@@ -91,6 +110,7 @@ export function ProductFormDialog({
         warehouseStock: isEdit ? warehouseStock : 0,
         minStock: Number(minStock) || 0,
         listPrice: price,
+        servicePrice: servicePriceValue,
       };
       const saved = isEdit
         ? await updateProduct(product!.id, request)
@@ -181,7 +201,9 @@ export function ProductFormDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="product-price">Precio de lista *</Label>
+              <Label htmlFor="product-price">
+                {isDrumCategory ? 'Precio particular *' : 'Precio de lista *'}
+              </Label>
               <Input
                 id="product-price"
                 type="number"
@@ -192,6 +214,24 @@ export function ProductFormDialog({
               />
             </div>
           </div>
+
+          {isDrumCategory && (
+            <div className="space-y-2">
+              <Label htmlFor="product-service-price">Precio service</Label>
+              <Input
+                id="product-service-price"
+                type="number"
+                min={0}
+                step="0.01"
+                value={servicePrice}
+                onChange={(event) => setServicePrice(event.target.value)}
+                placeholder="Opcional"
+              />
+              <p className="text-xs text-muted-foreground">
+                Opcional. Si lo dejás vacío, en Service se usa el precio particular.
+              </p>
+            </div>
+          )}
 
           <div className="flex items-center justify-between rounded-md border p-3">
             <div>

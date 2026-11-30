@@ -40,6 +40,10 @@ public record ProductRequest(
         @NotNull(message = "El precio de lista es obligatorio.")
         @DecimalMin(value = "0.00", message = "El precio de lista no puede ser negativo.")
         @Digits(integer = 8, fraction = 2, message = "El precio de lista debe tener como máximo 8 enteros y 2 decimales.")
-        BigDecimal listPrice
+        BigDecimal listPrice,
+
+        @DecimalMin(value = "0.00", message = "El precio service no puede ser negativo.")
+        @Digits(integer = 8, fraction = 2, message = "El precio service debe tener como máximo 8 enteros y 2 decimales.")
+        BigDecimal servicePrice
 ) {
 }

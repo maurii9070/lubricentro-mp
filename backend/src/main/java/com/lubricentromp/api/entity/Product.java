@@ -53,6 +53,9 @@ public class Product {
     @Column(name = "list_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal listPrice;
 
+    @Column(name = "service_price", precision = 10, scale = 2)
+    private BigDecimal servicePrice;
+
     @Column(name = "active", nullable = false)
     private boolean active = true;
 }

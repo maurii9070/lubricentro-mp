@@ -11,6 +11,8 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 
+import { isLooseOilCategory } from '@/constants/categories';
+
 import type { ProductResponse } from '@/types/product';
 
 interface InventoryTableProps {
@@ -57,7 +59,7 @@ export function InventoryTable({
             <TableHead>Categoría</TableHead>
             <TableHead className="text-right">Mostrador</TableHead>
             <TableHead className="text-right">Depósito</TableHead>
-            <TableHead className="text-right">Precio Lista</TableHead>
+            <TableHead className="text-right">Precios</TableHead>
             <TableHead className="text-right">Acciones</TableHead>
           </TableRow>
         </TableHeader>
@@ -102,7 +104,19 @@ export function InventoryTable({
                     {product.warehouseStock}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {currencyFormatter.format(product.listPrice)}
+                    {isLooseOilCategory(product.categoryName) ? (
+                      <div className="flex flex-col">
+                        <span>Particular: {currencyFormatter.format(product.listPrice)}</span>
+                        <span className="text-xs text-muted-foreground">
+                          Service:{' '}
+                          {product.servicePrice != null
+                            ? currencyFormatter.format(product.servicePrice)
+                            : '—'}
+                        </span>
+                      </div>
+                    ) : (
+                      currencyFormatter.format(product.listPrice)
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">

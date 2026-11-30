@@ -4,6 +4,8 @@ export interface OilDrumResponse {
   id: number;
   productId: number;
   productName: string;
+  productBrand: string | null;
+  categoryName: string;
   capacityLiters: number;
   remainingLiters: number;
   remainingPercentage: number;

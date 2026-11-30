@@ -35,7 +35,9 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">{drum.productName}</CardTitle>
-        <CardDescription>{drum.notes ?? 'Tambor abierto'}</CardDescription>
+        <CardDescription>
+          {drum.productBrand ?? 'Sin marca'} · {drum.categoryName}
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between text-sm tabular-nums">
@@ -57,6 +59,9 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
           <p className="text-sm font-semibold text-red-600">
             Pedir reposición al jefe
           </p>
+        )}
+        {drum.notes && (
+          <p className="text-xs text-muted-foreground">Notas: {drum.notes}</p>
         )}
       </CardContent>
       <CardFooter>

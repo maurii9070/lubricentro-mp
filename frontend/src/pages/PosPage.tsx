@@ -11,10 +11,12 @@ import { ReceiptDialog } from '@/components/pos/ReceiptDialog';
 import { VehicleServicePanel } from '@/components/pos/VehicleServicePanel';
 import { listOpenOilDrums } from '@/api/oilDrumApi';
 import { createSale } from '@/api/saleApi';
+import { isLooseOilCategory } from '@/constants/categories';
 import { useAppStore } from '@/store/useAppStore';
 import { usePosStore } from '@/store/usePosStore';
 import { toast } from 'sonner';
 
+import type { PriceType } from '@/types/common';
 import type { OilDrumResponse } from '@/types/oilDrum';
 import type { ProductResponse } from '@/types/product';
 import type { SaleResponse } from '@/types/sale';
@@ -78,15 +80,27 @@ export function PosPage() {
   );
 
   function handleAddProduct(product: ProductResponse) {
-    const isDrumOil = product.categoryName === 'Aceite Tambor';
+    const isDrumOil = isLooseOilCategory(product.categoryName);
+    const priceType: PriceType =
+      isDrumOil && operationType === 'SERVICE' && product.servicePrice != null
+        ? 'SERVICE'
+        : 'PARTICULAR';
+    const unitPrice =
+      priceType === 'SERVICE' && product.servicePrice != null
+        ? product.servicePrice
+        : product.listPrice;
     addItem({
       productId: product.id,
-      description: `${product.code} - ${product.name}`,
+      description: product.code ? `${product.code} - ${product.name}` : product.name,
       isDrumOil,
       drumRemainingLiters: isDrumOil ? (openDrumsByProduct.get(product.id) ?? null) : null,
       quantity: 1,
-      unitPrice: product.listPrice,
+      unitPrice,
       isManual: false,
+      priceType,
+      particularPrice: product.listPrice,
+      servicePrice: product.servicePrice,
+      isPriceOverridden: false,
     });
   }
 
@@ -99,6 +113,10 @@ export function PosPage() {
       quantity: 1,
       unitPrice,
       isManual: true,
+      priceType: null,
+      particularPrice: null,
+      servicePrice: null,
+      isPriceOverridden: true,
     });
   }
 

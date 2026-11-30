@@ -8,6 +8,8 @@ public record OilDrumResponse(
         Long id,
         Long productId,
         String productName,
+        String productBrand,
+        String categoryName,
         BigDecimal capacityLiters,
         BigDecimal remainingLiters,
         BigDecimal remainingPercentage,

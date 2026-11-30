@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.lubricentromp.api.dto.DailyClosingOperationResponse;
 import com.lubricentromp.api.dto.DailyClosingReportResponse;
 import com.lubricentromp.api.dto.DrumConsumptionResponse;
+import com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse;
 import com.lubricentromp.api.dto.PaymentMethodTotalResponse;
 import com.lubricentromp.api.entity.Sale;
 import com.lubricentromp.api.entity.SalePayment;
@@ -19,10 +20,12 @@ import com.lubricentromp.api.entity.Vehicle;
 import com.lubricentromp.api.entity.VehicleService;
 import com.lubricentromp.api.enums.OperationType;
 import com.lubricentromp.api.enums.PaymentMethod;
+import com.lubricentromp.api.enums.PriceType;
 import com.lubricentromp.api.enums.SaleStatus;
 import com.lubricentromp.api.enums.Shift;
 import com.lubricentromp.api.enums.StockLocation;
 import com.lubricentromp.api.exception.BusinessRuleException;
+import com.lubricentromp.api.repository.SaleDetailRepository;
 import com.lubricentromp.api.repository.SalePaymentRepository;
 import com.lubricentromp.api.repository.SaleRepository;
 import com.lubricentromp.api.repository.StockMovementRepository;
@@ -51,6 +54,9 @@ class ReportServiceTest {
     private SalePaymentRepository salePaymentRepository;
 
     @Mock
+    private SaleDetailRepository saleDetailRepository;
+
+    @Mock
     private StockMovementRepository stockMovementRepository;
 
     @Mock
@@ -63,6 +69,7 @@ class ReportServiceTest {
         reportService = new ReportService(
                 saleRepository,
                 salePaymentRepository,
+                saleDetailRepository,
                 stockMovementRepository,
                 vehicleServiceRepository
         );
@@ -100,6 +107,28 @@ class ReportServiceTest {
                 eq(FROM),
                 eq(TO)
         )).thenReturn(List.of(new DrumConsumptionResponse(10L, "Aceite 15W40", new BigDecimal("4.50"))));
+        when(saleDetailRepository.sumDrumSalesByPriceTypeAndShiftBetween(
+                SaleStatus.COMPLETED,
+                Shift.MORNING,
+                FROM,
+                TO,
+                "Aceite Tambor"
+        )).thenReturn(List.of(
+                new DrumPriceTypeConsumptionResponse(
+                        10L,
+                        "Aceite 15W40",
+                        PriceType.PARTICULAR,
+                        new BigDecimal("2.00"),
+                        new BigDecimal("17000.00")
+                ),
+                new DrumPriceTypeConsumptionResponse(
+                        10L,
+                        "Aceite 15W40",
+                        PriceType.SERVICE,
+                        new BigDecimal("4.50"),
+                        new BigDecimal("31500.00")
+                )
+        ));
 
         DailyClosingReportResponse report = reportService.getDailyClosingReport(
                 REPORT_DATE,
@@ -134,6 +163,14 @@ class ReportServiceTest {
         assertEquals(1, report.drumConsumption().size());
         assertEquals("Aceite 15W40", report.drumConsumption().get(0).productName());
         assertEquals(0, new BigDecimal("4.50").compareTo(report.drumConsumption().get(0).consumedLiters()));
+
+        assertEquals(2, report.drumPriceTypeConsumption().size());
+        assertEquals(PriceType.PARTICULAR, report.drumPriceTypeConsumption().get(0).priceType());
+        assertEquals(0, new BigDecimal("2.00").compareTo(report.drumPriceTypeConsumption().get(0).liters()));
+        assertEquals(0, new BigDecimal("17000.00").compareTo(report.drumPriceTypeConsumption().get(0).amount()));
+        assertEquals(PriceType.SERVICE, report.drumPriceTypeConsumption().get(1).priceType());
+        assertEquals(0, new BigDecimal("4.50").compareTo(report.drumPriceTypeConsumption().get(1).liters()));
+        assertEquals(0, new BigDecimal("31500.00").compareTo(report.drumPriceTypeConsumption().get(1).amount()));
     }
 
     @Test

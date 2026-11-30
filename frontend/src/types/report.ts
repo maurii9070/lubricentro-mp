@@ -1,4 +1,4 @@
-import type { Shift, OperationType, PaymentMethod } from '@/types/common';
+import type { Shift, OperationType, PaymentMethod, PriceType } from '@/types/common';
 
 export interface PaymentMethodTotalResponse {
   paymentMethod: PaymentMethod;
@@ -23,6 +23,14 @@ export interface DrumConsumptionResponse {
   consumedLiters: number;
 }
 
+export interface DrumPriceTypeConsumptionResponse {
+  productId: number;
+  productName: string;
+  priceType: PriceType | null;
+  liters: number;
+  amount: number;
+}
+
 export interface DailyClosingReportResponse {
   date: string;
   shift: Shift | null;
@@ -33,4 +41,5 @@ export interface DailyClosingReportResponse {
   paymentsByMethod: PaymentMethodTotalResponse[];
   operations: DailyClosingOperationResponse[];
   drumConsumption: DrumConsumptionResponse[];
+  drumPriceTypeConsumption: DrumPriceTypeConsumptionResponse[];
 }

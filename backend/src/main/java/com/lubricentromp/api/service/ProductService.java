@@ -9,6 +9,7 @@ import com.lubricentromp.api.exception.ResourceNotFoundException;
 import com.lubricentromp.api.mapper.ProductMapper;
 import com.lubricentromp.api.repository.CategoryRepository;
 import com.lubricentromp.api.repository.ProductRepository;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class ProductService {
+
+    private static final String DRUM_CATEGORY_NAME = "Aceite Tambor";
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
@@ -55,7 +58,7 @@ public class ProductService {
     }
 
     public List<ProductResponse> listLowStock() {
-        return productRepository.findLowStockProducts()
+        return productRepository.findLowStockProducts(DRUM_CATEGORY_NAME)
                 .stream()
                 .map(productMapper::toResponse)
                 .toList();
@@ -64,6 +67,7 @@ public class ProductService {
     @Transactional
     public ProductResponse create(ProductRequest request) {
         Category category = findActiveCategory(request.categoryId());
+        validateServicePrice(category, request.servicePrice());
         String code = ProductMapper.normalizeCode(request.code());
         validateCodeAvailable(code, null);
         Product product = productMapper.toEntity(request, category);
@@ -74,6 +78,7 @@ public class ProductService {
     public ProductResponse update(Long id, ProductRequest request) {
         Product product = findProduct(id);
         Category category = findActiveCategory(request.categoryId());
+        validateServicePrice(category, request.servicePrice());
         String code = ProductMapper.normalizeCode(request.code());
         validateCodeAvailable(code, id);
         productMapper.updateEntity(product, request, category);
@@ -134,6 +139,18 @@ public class ProductService {
             throw new BusinessRuleException("La categoría '" + category.getName() + "' está inactiva.");
         }
         return category;
+    }
+
+    private void validateServicePrice(Category category, BigDecimal servicePrice) {
+        boolean drumCategory = DRUM_CATEGORY_NAME.equalsIgnoreCase(category.getName());
+        if (!drumCategory && servicePrice != null) {
+            throw new BusinessRuleException(
+                    "El precio service solo aplica a la categoría " + DRUM_CATEGORY_NAME + "."
+            );
+        }
+        if (servicePrice != null && servicePrice.signum() < 0) {
+            throw new BusinessRuleException("El precio service no puede ser negativo.");
+        }
     }
 
     private void validateCodeAvailable(String code, Long productId) {

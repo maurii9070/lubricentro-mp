@@ -103,7 +103,16 @@ export function ReviewSaleDialog({
             <TableBody>
               {items.map((item) => (
                 <TableRow key={item.key}>
-                  <TableCell>{item.description}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span>{item.description}</span>
+                      {item.isDrumOil && item.priceType && (
+                        <span className="text-xs text-muted-foreground">
+                          Tarifa: {item.priceType === 'SERVICE' ? 'Service' : 'Particular'}
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {currencyFormatter.format(item.unitPrice)}

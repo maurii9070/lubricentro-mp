@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import { registerManualAdjustment } from '@/api/stockMovementApi';
+import { isLooseOilCategory } from '@/constants/categories';
 import { toast } from 'sonner';
 
 import type { ProductResponse } from '@/types/product';
@@ -19,15 +20,13 @@ interface ManualAdjustmentDialogProps {
   onCompleted: () => void;
 }
 
-const DRUM_CATEGORY = 'Aceite Tambor';
-
 export function ManualAdjustmentDialog({
   open,
   onOpenChange,
   product,
   onCompleted,
 }: ManualAdjustmentDialogProps) {
-  const isDrum = product?.categoryName === DRUM_CATEGORY;
+  const isDrum = isLooseOilCategory(product?.categoryName);
   const [location, setLocation] = useState<StockLocation>('LOCAL');
   const [quantityDelta, setQuantityDelta] = useState(0);
   const [reason, setReason] = useState('');

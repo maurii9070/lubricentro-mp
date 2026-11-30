@@ -1,6 +1,10 @@
 package com.lubricentromp.api.repository;
 
+import com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse;
 import com.lubricentromp.api.entity.SaleDetail;
+import com.lubricentromp.api.enums.SaleStatus;
+import com.lubricentromp.api.enums.Shift;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -15,4 +19,54 @@ public interface SaleDetailRepository extends JpaRepository<SaleDetail, Long> {
             ORDER BY d.id ASC
             """)
     List<SaleDetail> findBySaleIdOrderByIdAsc(@Param("saleId") Long saleId);
+
+    @Query("""
+            SELECT new com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse(
+                d.product.id,
+                d.product.name,
+                d.priceType,
+                SUM(d.quantity),
+                SUM(d.quantity * d.unitPriceSnapshot)
+            )
+            FROM SaleDetail d
+            JOIN d.sale s
+            WHERE s.status = :status
+              AND s.operationDate >= :from
+              AND s.operationDate < :to
+              AND d.product.category.name = :categoryName
+            GROUP BY d.product.id, d.product.name, d.priceType
+            ORDER BY d.product.name ASC, d.priceType ASC
+            """)
+    List<DrumPriceTypeConsumptionResponse> sumDrumSalesByPriceTypeBetween(
+            @Param("status") SaleStatus status,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            @Param("categoryName") String categoryName
+    );
+
+    @Query("""
+            SELECT new com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse(
+                d.product.id,
+                d.product.name,
+                d.priceType,
+                SUM(d.quantity),
+                SUM(d.quantity * d.unitPriceSnapshot)
+            )
+            FROM SaleDetail d
+            JOIN d.sale s
+            WHERE s.status = :status
+              AND s.shift = :shift
+              AND s.operationDate >= :from
+              AND s.operationDate < :to
+              AND d.product.category.name = :categoryName
+            GROUP BY d.product.id, d.product.name, d.priceType
+            ORDER BY d.product.name ASC, d.priceType ASC
+            """)
+    List<DrumPriceTypeConsumptionResponse> sumDrumSalesByPriceTypeAndShiftBetween(
+            @Param("status") SaleStatus status,
+            @Param("shift") Shift shift,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to,
+            @Param("categoryName") String categoryName
+    );
 }
