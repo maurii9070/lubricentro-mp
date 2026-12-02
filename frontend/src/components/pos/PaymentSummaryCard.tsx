@@ -26,13 +26,13 @@ interface PaymentSummaryCardProps {
   confirming: boolean;
 }
 
-const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  CASH: 'Efectivo',
-  TRANSFER: 'Transferencia',
-  DEBIT: 'Débito',
-  CREDIT: 'Crédito',
-  QR: 'QR',
-};
+const PAYMENT_METHOD_OPTIONS: { value: PaymentMethod; label: string }[] = [
+  { value: 'CASH', label: 'Efectivo' },
+  { value: 'TRANSFER', label: 'Transferencia' },
+  { value: 'DEBIT', label: 'Débito' },
+  { value: 'CREDIT', label: 'Crédito' },
+  { value: 'QR', label: 'QR' },
+];
 
 const currencyFormatter = new Intl.NumberFormat('es-AR', {
   style: 'currency',
@@ -135,57 +135,63 @@ export function PaymentSummaryCard({
         </div>
 
         {payments.map((payment, index) => (
-          <div key={index} className="flex items-center gap-2">
-            <Select
-              value={payment.paymentMethod}
-              onValueChange={(value) =>
-                onUpdatePayment(index, { paymentMethod: value as PaymentMethod })
-              }
-            >
-              <SelectTrigger size="sm" className="w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((method) => (
-                  <SelectItem key={method} value={method}>
-                    {PAYMENT_METHOD_LABELS[method]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div key={index} className="space-y-2 rounded-md border p-2">
+            <div className="flex items-center gap-2">
+              <Select
+                value={payment.paymentMethod}
+                onValueChange={(value) =>
+                  onUpdatePayment(index, { paymentMethod: value as PaymentMethod })
+                }
+                items={PAYMENT_METHOD_OPTIONS}
+              >
+                <SelectTrigger size="sm" className="flex-1 min-w-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_METHOD_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-            <Input
-              type="number"
-              min={0.01}
-              step="0.01"
-              value={payment.amount}
-              onChange={(event) =>
-                onUpdatePayment(index, { amount: Number(event.target.value) })
-              }
-              className="h-7 flex-1 text-right"
-            />
+              {payments.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => onRemovePayment(index)}
+                  aria-label="Quitar pago"
+                >
+                  ✕
+                </Button>
+              )}
+            </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onCompleteBalance(index)}
-              title="Completar saldo"
-            >
-              Completar
-            </Button>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0.01}
+                step="0.01"
+                value={payment.amount}
+                onChange={(event) =>
+                  onUpdatePayment(index, { amount: Number(event.target.value) })
+                }
+                className="h-7 min-w-0 flex-1 text-right tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
 
-            {payments.length > 1 && (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => onRemovePayment(index)}
-                aria-label="Quitar pago"
+                variant="outline"
+                size="sm"
+                onClick={() => onCompleteBalance(index)}
+                title="Completar saldo"
               >
-                ✕
+                Completar
               </Button>
-            )}
+            </div>
           </div>
         ))}
       </div>
