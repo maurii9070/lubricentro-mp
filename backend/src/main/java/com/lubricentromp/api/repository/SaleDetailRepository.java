@@ -5,6 +5,7 @@ import com.lubricentromp.api.entity.SaleDetail;
 import com.lubricentromp.api.enums.SaleStatus;
 import com.lubricentromp.api.enums.Shift;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -19,6 +20,15 @@ public interface SaleDetailRepository extends JpaRepository<SaleDetail, Long> {
             ORDER BY d.id ASC
             """)
     List<SaleDetail> findBySaleIdOrderByIdAsc(@Param("saleId") Long saleId);
+
+    @Query("""
+            SELECT d FROM SaleDetail d
+            LEFT JOIN FETCH d.product p
+            LEFT JOIN FETCH p.category
+            WHERE d.sale.id IN :saleIds
+            ORDER BY d.sale.id ASC, d.id ASC
+            """)
+    List<SaleDetail> findBySaleIdInWithProductAndCategory(@Param("saleIds") Collection<Long> saleIds);
 
     @Query("""
             SELECT new com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse(
