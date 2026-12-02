@@ -39,6 +39,64 @@ export interface TransferOperation {
 
 export type StockMovementOperation = SingleMovementOperation | TransferOperation;
 
+export type MovementTypeFilter = 'ALL' | MovementType;
+export type LocationFilter = 'ALL' | StockLocation;
+
+export interface MovementFilters {
+  type: MovementTypeFilter;
+  location: LocationFilter;
+  fromDate: string;
+  toDate: string;
+}
+
+export const emptyMovementFilters: MovementFilters = {
+  type: 'ALL',
+  location: 'ALL',
+  fromDate: '',
+  toDate: '',
+};
+
+export function hasActiveFilters(filters: MovementFilters): boolean {
+  return (
+    filters.type !== 'ALL' ||
+    filters.location !== 'ALL' ||
+    filters.fromDate !== '' ||
+    filters.toDate !== ''
+  );
+}
+
+function matchesType(operation: StockMovementOperation, type: MovementTypeFilter): boolean {
+  if (type === 'ALL') return true;
+  if (operation.kind === 'transfer') return type === 'STOCK_TRANSFER';
+  if (type === 'STOCK_TRANSFER') {
+    return operation.movementType === 'STOCK_TRANSFER' || operation.movementType === 'LOCAL_TRANSFER';
+  }
+  return operation.movementType === type;
+}
+
+function matchesLocation(operation: StockMovementOperation, location: LocationFilter): boolean {
+  if (location === 'ALL') return true;
+  if (operation.kind === 'transfer') {
+    return operation.fromLocation === location || operation.toLocation === location;
+  }
+  return operation.location === location;
+}
+
+export function filterOperations(
+  operations: StockMovementOperation[],
+  filters: MovementFilters
+): StockMovementOperation[] {
+  return operations.filter((operation) => {
+    if (!matchesType(operation, filters.type)) return false;
+    if (!matchesLocation(operation, filters.location)) return false;
+
+    const day = operation.movementDate.slice(0, 10);
+    if (filters.fromDate && day < filters.fromDate) return false;
+    if (filters.toDate && day > filters.toDate) return false;
+    return true;
+  });
+}
+
 function transferKey(movement: StockMovementResponse): string {
   return `${movement.movementDate}|${movement.reason ?? ''}|${Math.abs(movement.quantity)}`;
 }

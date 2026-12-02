@@ -1,21 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 import { getMovementsByProduct } from '@/api/stockMovementApi';
 import {
+  emptyMovementFilters,
+  filterOperations,
   formatMovementDay,
   formatMovementTime,
   formatQuantity,
   groupMovements,
+  hasActiveFilters,
   locationLabels,
   movementBadgeClass,
   movementTypeLabels,
 } from '@/lib/stockMovements';
 import { toast } from 'sonner';
 
-import type { StockMovementOperation } from '@/lib/stockMovements';
+import type {
+  LocationFilter,
+  MovementFilters,
+  MovementTypeFilter,
+  StockMovementOperation,
+} from '@/lib/stockMovements';
 import type { ProductResponse } from '@/types/product';
 import type { StockMovementResponse } from '@/types/stockMovement';
 
@@ -24,6 +36,23 @@ interface StockMovementsSheetProps {
   onOpenChange: (open: boolean) => void;
   product: ProductResponse | null;
 }
+
+const typeFilterItems = [
+  { value: 'ALL', label: 'Todos los tipos' },
+  { value: 'PURCHASE_ENTRY', label: 'Compra' },
+  { value: 'STOCK_TRANSFER', label: 'Traslado' },
+  { value: 'SALE_EXIT', label: 'Venta' },
+  { value: 'MANUAL_ADJUSTMENT', label: 'Ajuste manual' },
+  { value: 'SALE_CANCELLATION', label: 'Anulación' },
+  { value: 'DRUM_OPENING', label: 'Apertura de tambor' },
+];
+
+const locationFilterItems = [
+  { value: 'ALL', label: 'Todas las ubicaciones' },
+  { value: 'LOCAL', label: 'Mostrador' },
+  { value: 'WAREHOUSE', label: 'Depósito' },
+  { value: 'OPEN_DRUM', label: 'Tambor abierto' },
+];
 
 function OperationRow({ operation }: { operation: StockMovementOperation }) {
   if (operation.kind === 'transfer') {
@@ -89,8 +118,10 @@ export function StockMovementsSheet({
 }: StockMovementsSheetProps) {
   const [movements, setMovements] = useState<StockMovementResponse[]>([]);
   const [loading, setLoading] = useState(false);
+  const [filters, setFilters] = useState<MovementFilters>({ ...emptyMovementFilters });
 
   useEffect(() => {
+    if (open) setFilters({ ...emptyMovementFilters });
     if (!open || !product) return;
     let active = true;
     setLoading(true);
@@ -111,9 +142,18 @@ export function StockMovementsSheet({
 
   const operations = useMemo(() => groupMovements(movements), [movements]);
 
+  const filteredOperations = useMemo(
+    () => filterOperations(operations, filters),
+    [operations, filters]
+  );
+  const filtersActive = hasActiveFilters(filters);
+  const invalidDateRange = Boolean(
+    filters.fromDate && filters.toDate && filters.fromDate > filters.toDate
+  );
+
   const dayGroups = useMemo(() => {
     const groups = new Map<string, StockMovementOperation[]>();
-    for (const operation of operations) {
+    for (const operation of filteredOperations) {
       const day = operation.movementDate.slice(0, 10);
       const group = groups.get(day);
       if (group) {
@@ -123,7 +163,11 @@ export function StockMovementsSheet({
       }
     }
     return Array.from(groups, ([day, items]) => ({ day, items }));
-  }, [operations]);
+  }, [filteredOperations]);
+
+  function updateFilters(patch: Partial<MovementFilters>) {
+    setFilters((previous) => ({ ...previous, ...patch }));
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -132,9 +176,106 @@ export function StockMovementsSheet({
           <SheetTitle>Historial de movimientos</SheetTitle>
           <SheetDescription>
             {product ? `${product.code ?? '-'} — ${product.name}` : 'Producto'}
-            {!loading && ` · ${operations.length} operación(es)`}
+            {!loading &&
+              (filtersActive
+                ? ` · ${filteredOperations.length} de ${operations.length} operación(es)`
+                : ` · ${operations.length} operación(es)`)}
           </SheetDescription>
         </SheetHeader>
+
+        <div className="space-y-3 border-b px-4 pb-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="space-y-1">
+              <Label htmlFor="history-type-filter" className="text-xs text-muted-foreground">
+                Tipo
+              </Label>
+              <Select
+                value={filters.type}
+                onValueChange={(value) =>
+                  updateFilters({ type: value as MovementTypeFilter })
+                }
+                items={typeFilterItems}
+              >
+                <SelectTrigger id="history-type-filter" className="h-8 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {typeFilterItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="history-location-filter" className="text-xs text-muted-foreground">
+                Ubicación
+              </Label>
+              <Select
+                value={filters.location}
+                onValueChange={(value) =>
+                  updateFilters({ location: value as LocationFilter })
+                }
+                items={locationFilterItems}
+              >
+                <SelectTrigger id="history-location-filter" className="h-8 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {locationFilterItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="history-from-date" className="text-xs text-muted-foreground">
+                Desde
+              </Label>
+              <Input
+                id="history-from-date"
+                type="date"
+                className="h-8"
+                value={filters.fromDate}
+                onChange={(event) => updateFilters({ fromDate: event.target.value })}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="history-to-date" className="text-xs text-muted-foreground">
+                Hasta
+              </Label>
+              <Input
+                id="history-to-date"
+                type="date"
+                className="h-8"
+                value={filters.toDate}
+                onChange={(event) => updateFilters({ toDate: event.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className={`text-xs ${invalidDateRange ? 'text-destructive' : 'text-muted-foreground'}`}>
+              {invalidDateRange
+                ? 'El rango de fechas está invertido: "Desde" es posterior a "Hasta".'
+                : `Mostrando ${filteredOperations.length} de ${operations.length} operación(es).`}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setFilters({ ...emptyMovementFilters })}
+              disabled={!filtersActive}
+            >
+              Limpiar filtros
+            </Button>
+          </div>
+        </div>
 
         <div className="flex-1 overflow-auto px-4 pb-4">
           {loading ? (
@@ -143,6 +284,19 @@ export function StockMovementsSheet({
             <p className="py-6 text-center text-sm text-muted-foreground">
               Sin movimientos registrados.
             </p>
+          ) : filteredOperations.length === 0 ? (
+            <div className="space-y-3 py-6 text-center">
+              <p className="text-sm text-muted-foreground">
+                No hay movimientos con esos filtros.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setFilters({ ...emptyMovementFilters })}
+              >
+                Limpiar filtros
+              </Button>
+            </div>
           ) : (
             <div className="space-y-5">
               {dayGroups.map((group) => (
