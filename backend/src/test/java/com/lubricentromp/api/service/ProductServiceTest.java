@@ -58,7 +58,7 @@ class ProductServiceTest {
     @Test
     void createShouldSaveProductWhenDataIsValid() {
         Category category = category(1L, "Filtros", true);
-        ProductRequest request = request(1L, " FAP-9013 ", "Filtro de aceite", "FAP", true, 2, 10, 3, "1500.00");
+        ProductRequest request = request(1L, " FAP-9013 ", "Filtro de aceite", "FAP", true, 3, "1500.00");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         when(productRepository.existsByCodeIgnoreCase("FAP-9013")).thenReturn(false);
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> {
@@ -73,8 +73,8 @@ class ProductServiceTest {
         assertEquals("FAP-9013", response.code());
         assertEquals("Filtro de aceite", response.name());
         assertEquals("Filtros", response.categoryName());
-        assertEquals(2, response.localStock());
-        assertEquals(10, response.warehouseStock());
+        assertEquals(0, response.localStock());
+        assertEquals(0, response.warehouseStock());
         assertEquals(0, new BigDecimal("1500.00").compareTo(response.listPrice()));
         assertTrue(response.active());
         verify(productRepository).save(any(Product.class));
@@ -82,7 +82,7 @@ class ProductServiceTest {
 
     @Test
     void createShouldRejectMissingCategory() {
-        ProductRequest request = request(99L, "FAP-9013", "Filtro de aceite", null, true, 0, 0, 0, "100.00");
+        ProductRequest request = request(99L, "FAP-9013", "Filtro de aceite", null, true, 0, "100.00");
         when(categoryRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> productService.create(request));
@@ -93,7 +93,7 @@ class ProductServiceTest {
     @Test
     void createShouldRejectInactiveCategory() {
         Category category = category(1L, "Filtros", false);
-        ProductRequest request = request(1L, "FAP-9013", "Filtro de aceite", null, true, 0, 0, 0, "100.00");
+        ProductRequest request = request(1L, "FAP-9013", "Filtro de aceite", null, true, 0, "100.00");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
 
         BusinessRuleException exception = assertThrows(
@@ -108,7 +108,7 @@ class ProductServiceTest {
     @Test
     void createShouldRejectDuplicatedCode() {
         Category category = category(1L, "Filtros", true);
-        ProductRequest request = request(1L, "FAP-9013", "Filtro de aceite", null, true, 0, 0, 0, "100.00");
+        ProductRequest request = request(1L, "FAP-9013", "Filtro de aceite", null, true, 0, "100.00");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         when(productRepository.existsByCodeIgnoreCase("FAP-9013")).thenReturn(true);
 
@@ -124,7 +124,7 @@ class ProductServiceTest {
     @Test
     void createShouldAllowBlankCodeAsNull() {
         Category category = category(1L, "Servicios", true);
-        ProductRequest request = request(1L, "   ", "Lavado completo", null, false, 0, 0, 0, "500.00");
+        ProductRequest request = request(1L, "   ", "Lavado completo", null, false, 0, "500.00");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -137,7 +137,7 @@ class ProductServiceTest {
     @Test
     void createShouldSaveServicePriceForDrumCategory() {
         Category category = category(1L, "Aceite Tambor", true);
-        ProductRequest request = request(1L, null, "Aceite 15W40", "VALVOLINE", true, 0, 0, 1, "8500.00", "7000.00");
+        ProductRequest request = request(1L, null, "Aceite 15W40", "VALVOLINE", true, 1, "8500.00", "7000.00");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -151,7 +151,7 @@ class ProductServiceTest {
     @Test
     void createShouldAllowDrumWithoutServicePrice() {
         Category category = category(1L, "Aceite Tambor", true);
-        ProductRequest request = request(1L, null, "Aceite 20W50", "PETRONAS", true, 0, 0, 1, "8500.00");
+        ProductRequest request = request(1L, null, "Aceite 20W50", "PETRONAS", true, 1, "8500.00");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -164,7 +164,7 @@ class ProductServiceTest {
     @Test
     void createShouldRejectServicePriceForNonDrumCategory() {
         Category category = category(1L, "Filtros", true);
-        ProductRequest request = request(1L, null, "Filtro de aceite", null, true, 0, 0, 0, "1500.00", "1000.00");
+        ProductRequest request = request(1L, null, "Filtro de aceite", null, true, 0, "1500.00", "1000.00");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
 
         BusinessRuleException exception = assertThrows(
@@ -181,7 +181,7 @@ class ProductServiceTest {
         Category oldCategory = category(1L, "Filtros", true);
         Category newCategory = category(2L, "Aceites", true);
         Product product = product(10L, "Filtro viejo", "OLD-1", oldCategory, 1, 2, 1, true);
-        ProductRequest request = request(2L, "NEW-1", "Filtro nuevo", "Nueva marca", true, 4, 8, 2, "2500.00");
+        ProductRequest request = request(2L, "NEW-1", "Filtro nuevo", "Nueva marca", true, 2, "2500.00");
         when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(categoryRepository.findById(2L)).thenReturn(Optional.of(newCategory));
         when(productRepository.existsByCodeIgnoreCaseAndIdNot("NEW-1", 10L)).thenReturn(false);
@@ -192,14 +192,14 @@ class ProductServiceTest {
         assertEquals("NEW-1", response.code());
         assertEquals("Filtro nuevo", response.name());
         assertEquals("Aceites", response.categoryName());
-        assertEquals(4, response.localStock());
-        assertEquals(8, response.warehouseStock());
+        assertEquals(1, response.localStock());
+        assertEquals(2, response.warehouseStock());
         assertEquals(0, new BigDecimal("2500.00").compareTo(response.listPrice()));
     }
 
     @Test
     void updateShouldRejectMissingProduct() {
-        ProductRequest request = request(1L, "NEW-1", "Filtro nuevo", null, true, 0, 0, 0, "100.00");
+        ProductRequest request = request(1L, "NEW-1", "Filtro nuevo", null, true, 0, "100.00");
         when(productRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> productService.update(99L, request));
@@ -211,7 +211,7 @@ class ProductServiceTest {
     void updateShouldRejectDuplicatedCode() {
         Category category = category(1L, "Filtros", true);
         Product product = product(10L, "Filtro viejo", "OLD-1", category, 1, 2, 1, true);
-        ProductRequest request = request(1L, "DUP-1", "Filtro nuevo", null, true, 1, 2, 1, "100.00");
+        ProductRequest request = request(1L, "DUP-1", "Filtro nuevo", null, true, 1, "100.00");
         when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         when(productRepository.existsByCodeIgnoreCaseAndIdNot("DUP-1", 10L)).thenReturn(true);
@@ -458,8 +458,6 @@ class ProductServiceTest {
             String name,
             String brand,
             boolean tracksStock,
-            int localStock,
-            int warehouseStock,
             int minStock,
             String listPrice
     ) {
@@ -469,8 +467,6 @@ class ProductServiceTest {
                 name,
                 brand,
                 tracksStock,
-                localStock,
-                warehouseStock,
                 minStock,
                 listPrice,
                 null
@@ -483,8 +479,6 @@ class ProductServiceTest {
             String name,
             String brand,
             boolean tracksStock,
-            int localStock,
-            int warehouseStock,
             int minStock,
             String listPrice,
             String servicePrice
@@ -495,8 +489,6 @@ class ProductServiceTest {
                 name,
                 brand,
                 tracksStock,
-                localStock,
-                warehouseStock,
                 minStock,
                 new BigDecimal(listPrice),
                 servicePrice == null ? null : new BigDecimal(servicePrice)

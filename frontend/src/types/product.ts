@@ -28,8 +28,6 @@ export interface ProductRequest {
   name: string;
   brand: string | null;
   tracksStock: boolean;
-  localStock: number;
-  warehouseStock: number;
   minStock: number;
   listPrice: number;
   servicePrice?: number | null;

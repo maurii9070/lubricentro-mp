@@ -38,8 +38,6 @@ export function ProductFormDialog({
   const [minStock, setMinStock] = useState(0);
   const [listPrice, setListPrice] = useState(0);
   const [servicePrice, setServicePrice] = useState('');
-  const [localStock, setLocalStock] = useState(0);
-  const [warehouseStock, setWarehouseStock] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   const selectedCategory = categories.find((category) => category.id === categoryId);
@@ -56,8 +54,6 @@ export function ProductFormDialog({
       setMinStock(product.minStock);
       setListPrice(product.listPrice);
       setServicePrice(product.servicePrice != null ? String(product.servicePrice) : '');
-      setLocalStock(product.localStock);
-      setWarehouseStock(product.warehouseStock);
     } else {
       setCategoryId(categories[0]?.id ?? 0);
       setCode('');
@@ -67,8 +63,6 @@ export function ProductFormDialog({
       setMinStock(0);
       setListPrice(0);
       setServicePrice('');
-      setLocalStock(0);
-      setWarehouseStock(0);
     }
   }, [open, product, categories]);
 
@@ -106,8 +100,6 @@ export function ProductFormDialog({
         name: name.trim(),
         brand: brand.trim() ? brand.trim() : null,
         tracksStock,
-        localStock: isEdit ? localStock : 0,
-        warehouseStock: isEdit ? warehouseStock : 0,
         minStock: Number(minStock) || 0,
         listPrice: price,
         servicePrice: servicePriceValue,
