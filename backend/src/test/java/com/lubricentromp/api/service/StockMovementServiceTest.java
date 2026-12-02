@@ -307,6 +307,7 @@ class StockMovementServiceTest {
         assertEquals(0, new BigDecimal("3.00").compareTo(inbound.getQuantity()));
         assertEquals("Traslado a mostrador: 3 unidad(es).", inbound.getReason());
         assertEquals(outbound.getReason(), inbound.getReason());
+        assertEquals(outbound.getMovementDate(), inbound.getMovementDate());
     }
 
     @Test
