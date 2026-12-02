@@ -199,6 +199,10 @@ export function ProductFormDialog({
                 value={minStock}
                 onChange={(event) => setMinStock(Number(event.target.value))}
               />
+              <p className="text-xs text-muted-foreground">
+                Si el total entre mostrador y depósito es igual o menor a este número, el producto
+                aparece en las alertas de stock bajo.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="product-price">

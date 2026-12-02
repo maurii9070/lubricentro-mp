@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+import { Minus, Plus } from 'lucide-react';
+
 import { registerManualAdjustment } from '@/api/stockMovementApi';
 import { isLooseOilCategory } from '@/constants/categories';
 import { toast } from 'sonner';
@@ -20,6 +22,14 @@ interface ManualAdjustmentDialogProps {
   onCompleted: () => void;
 }
 
+type AdjustmentOperation = 'add' | 'subtract';
+
+const locationLabels: Record<StockLocation, string> = {
+  LOCAL: 'Mostrador',
+  WAREHOUSE: 'Depósito',
+  OPEN_DRUM: 'Tambor abierto',
+};
+
 export function ManualAdjustmentDialog({
   open,
   onOpenChange,
@@ -28,17 +38,35 @@ export function ManualAdjustmentDialog({
 }: ManualAdjustmentDialogProps) {
   const isDrum = isLooseOilCategory(product?.categoryName);
   const [location, setLocation] = useState<StockLocation>('LOCAL');
-  const [quantityDelta, setQuantityDelta] = useState(0);
+  const [operation, setOperation] = useState<AdjustmentOperation>('add');
+  const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (open) {
       setLocation('LOCAL');
-      setQuantityDelta(0);
+      setOperation('add');
+      setAmount('');
       setReason('');
     }
   }, [open]);
+
+  const isDrumLocation = location === 'OPEN_DRUM';
+  const parsedAmount = Number(amount.replace(',', '.'));
+  const hasValidAmount = amount.trim() !== '' && !Number.isNaN(parsedAmount) && parsedAmount > 0;
+  const delta = hasValidAmount ? (operation === 'subtract' ? -parsedAmount : parsedAmount) : 0;
+  const currentStock =
+    location === 'LOCAL' ? (product?.localStock ?? 0) : (product?.warehouseStock ?? 0);
+  const previewStock = isDrumLocation ? null : currentStock + delta;
+  const previewIsNegative = previewStock !== null && previewStock < 0;
+
+  function formatAmount(value: number): string {
+    return value.toLocaleString('es-AR', {
+      minimumFractionDigits: isDrumLocation ? 2 : 0,
+      maximumFractionDigits: isDrumLocation ? 2 : 0,
+    });
+  }
 
   async function handleSubmit() {
     if (!product) return;
@@ -46,12 +74,16 @@ export function ManualAdjustmentDialog({
       toast.error('El motivo del ajuste es obligatorio.');
       return;
     }
-    if (!quantityDelta || quantityDelta === 0) {
-      toast.error('El ajuste debe ser distinto de cero.');
+    if (!hasValidAmount) {
+      toast.error('La cantidad del ajuste debe ser mayor a cero.');
       return;
     }
-    if (location !== 'OPEN_DRUM' && !Number.isInteger(quantityDelta)) {
+    if (!isDrumLocation && !Number.isInteger(parsedAmount)) {
       toast.error('El ajuste debe ser un número entero.');
+      return;
+    }
+    if (previewIsNegative) {
+      toast.error(`El ajuste dejaría el ${locationLabels[location].toLowerCase()} en negativo. Disponible: ${currentStock}.`);
       return;
     }
     setSubmitting(true);
@@ -59,7 +91,7 @@ export function ManualAdjustmentDialog({
       await registerManualAdjustment({
         productId: product.id,
         location,
-        quantityDelta,
+        quantityDelta: delta,
         reason: reason.trim(),
       });
       toast.success('Ajuste manual registrado correctamente.');
@@ -72,8 +104,6 @@ export function ManualAdjustmentDialog({
     }
   }
 
-  const step = location === 'OPEN_DRUM' ? 0.01 : 1;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -81,7 +111,7 @@ export function ManualAdjustmentDialog({
           <DialogTitle>Ajuste manual</DialogTitle>
           <DialogDescription>
             Corregí diferencias de conteo físico para {product?.name ?? 'el producto'}.
-            Usá valores positivos para sumar y negativos para restar.
+            Elegí sumar o restar y la cantidad. No reemplaza al ingreso de compra ni al traslado.
           </DialogDescription>
         </DialogHeader>
 
@@ -109,15 +139,56 @@ export function ManualAdjustmentDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="adjustment-delta">Ajuste *</Label>
+            <Label>Operación</Label>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant={operation === 'add' ? 'default' : 'outline'}
+                onClick={() => setOperation('add')}
+              >
+                <Plus className="size-4" />
+                Sumar
+              </Button>
+              <Button
+                type="button"
+                variant={operation === 'subtract' ? 'default' : 'outline'}
+                onClick={() => setOperation('subtract')}
+              >
+                <Minus className="size-4" />
+                Restar
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="adjustment-amount">
+              Cantidad {isDrumLocation ? '(litros)' : '(unidades)'} *
+            </Label>
             <Input
-              id="adjustment-delta"
-              type="number"
-              step={step}
-              value={quantityDelta}
-              onChange={(event) => setQuantityDelta(Number(event.target.value))}
+              id="adjustment-amount"
+              type="text"
+              inputMode={isDrumLocation ? 'decimal' : 'numeric'}
+              placeholder={isDrumLocation ? 'Ej. 5,50' : 'Ej. 3'}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
             />
           </div>
+
+          {isDrumLocation ? (
+            <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+              El ajuste se aplica a los litros del tambor abierto de este producto.
+            </p>
+          ) : (
+            <div className="rounded-md border bg-muted/40 p-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">{locationLabels[location]}</span>
+                <span className={`tabular-nums ${previewIsNegative ? 'font-medium text-destructive' : ''}`}>
+                  {formatAmount(currentStock)}
+                  {hasValidAmount ? ` → ${formatAmount(previewStock ?? currentStock)}` : ''}
+                </span>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="adjustment-reason">Motivo *</Label>
@@ -134,7 +205,10 @@ export function ManualAdjustmentDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
             Cancelar
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting}>
+          <Button
+            onClick={handleSubmit}
+            disabled={submitting || !hasValidAmount || !reason.trim() || previewIsNegative}
+          >
             {submitting ? 'Registrando...' : 'Registrar ajuste'}
           </Button>
         </DialogFooter>
