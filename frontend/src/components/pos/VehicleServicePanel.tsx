@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import type { VehicleResponse } from '@/types/vehicle';
 interface VehicleServicePanelProps {
   selectedVehicle: VehicleResponse | null;
   onSelectVehicle: (vehicle: VehicleResponse | null) => void;
+  onClearVehicle: () => void;
   mileage: number | null;
   onMileageChange: (value: number | null) => void;
   technicalNotes: string;
@@ -27,6 +29,7 @@ function normalizePlate(value: string): string {
 export function VehicleServicePanel({
   selectedVehicle,
   onSelectVehicle,
+  onClearVehicle,
   mileage,
   onMileageChange,
   technicalNotes,
@@ -35,6 +38,13 @@ export function VehicleServicePanel({
   const [plateInput, setPlateInput] = useState('');
   const [searching, setSearching] = useState(false);
   const [newVehicleOpen, setNewVehicleOpen] = useState(false);
+  const plateInputRef = useRef<HTMLInputElement>(null);
+
+  function handleClearVehicle() {
+    onClearVehicle();
+    setPlateInput('');
+    plateInputRef.current?.focus();
+  }
 
   async function handleSearch() {
     const normalized = normalizePlate(plateInput);
@@ -63,6 +73,7 @@ export function VehicleServicePanel({
         <div className="flex gap-2">
           <Input
             id="vehicle-plate"
+            ref={plateInputRef}
             value={plateInput}
             onChange={(event) => setPlateInput(normalizePlate(event.target.value))}
             placeholder="Ej. ABC123"
@@ -83,12 +94,24 @@ export function VehicleServicePanel({
       </div>
 
       {selectedVehicle && (
-        <div className="rounded-md bg-muted/50 p-3 text-sm">
-          <p className="font-medium">{selectedVehicle.licensePlate}</p>
-          <p className="text-muted-foreground">{selectedVehicle.brandModel}</p>
-          {selectedVehicle.ownerName && (
-            <p className="text-muted-foreground">Dueño: {selectedVehicle.ownerName}</p>
-          )}
+        <div className="flex items-start justify-between gap-2 rounded-md bg-muted/50 p-3 text-sm">
+          <div className="space-y-0.5">
+            <p className="font-medium">{selectedVehicle.licensePlate}</p>
+            <p className="text-muted-foreground">{selectedVehicle.brandModel}</p>
+            {selectedVehicle.ownerName && (
+              <p className="text-muted-foreground">Dueño: {selectedVehicle.ownerName}</p>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={handleClearVehicle}
+            aria-label="Quitar vehículo"
+            title="Quitar vehículo"
+          >
+            <X />
+          </Button>
         </div>
       )}
 
