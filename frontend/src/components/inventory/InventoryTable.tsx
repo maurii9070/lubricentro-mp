@@ -137,14 +137,14 @@ export function InventoryTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              disabled={product.warehouseStock <= 0}
+                              disabled={product.localStock <= 0 && product.warehouseStock <= 0}
                               onClick={() => onTransfer(product)}
                             >
                               <ArrowRightLeft className="size-4" />
                             </Button>
                           }
                         />
-                        <TooltipContent>Trasladar a mostrador</TooltipContent>
+                        <TooltipContent>Trasladar entre mostrador y depósito</TooltipContent>
                       </Tooltip>
 
                       <Tooltip>

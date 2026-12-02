@@ -4,11 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import { transferStock } from '@/api/productApi';
 import { toast } from 'sonner';
 
-import type { ProductResponse } from '@/types/product';
+import type { ProductResponse, TransferStockRequest } from '@/types/product';
 
 interface TransferStockDialogProps {
   open: boolean;
@@ -17,17 +18,38 @@ interface TransferStockDialogProps {
   onCompleted: () => void;
 }
 
+type TransferOrigin = TransferStockRequest['fromLocation'];
+
+const originLabels: Record<TransferOrigin, string> = {
+  WAREHOUSE: 'Depósito',
+  LOCAL: 'Mostrador',
+};
+
+const destinationLabels: Record<TransferOrigin, string> = {
+  WAREHOUSE: 'mostrador',
+  LOCAL: 'depósito',
+};
+
 export function TransferStockDialog({
   open,
   onOpenChange,
   product,
   onCompleted,
 }: TransferStockDialogProps) {
+  const [fromLocation, setFromLocation] = useState<TransferOrigin>('WAREHOUSE');
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState(false);
 
+  const available =
+    fromLocation === 'WAREHOUSE' ? (product?.warehouseStock ?? 0) : (product?.localStock ?? 0);
+  const originLabel = originLabels[fromLocation];
+  const destinationLabel = destinationLabels[fromLocation];
+
   useEffect(() => {
-    if (open) setQuantity(1);
+    if (open) {
+      setFromLocation('WAREHOUSE');
+      setQuantity(1);
+    }
   }, [open]);
 
   async function handleSubmit() {
@@ -40,13 +62,13 @@ export function TransferStockDialog({
       toast.error('La cantidad debe ser un número entero.');
       return;
     }
-    if (quantity > product.warehouseStock) {
-      toast.error('No hay stock suficiente en depósito.');
+    if (quantity > available) {
+      toast.error(`No hay stock suficiente en ${originLabel.toLowerCase()}. Disponible: ${available}.`);
       return;
     }
     setSubmitting(true);
     try {
-      await transferStock(product.id, { quantity });
+      await transferStock(product.id, { quantity, fromLocation });
       toast.success('Traslado realizado correctamente.');
       onCompleted();
       onOpenChange(false);
@@ -61,14 +83,44 @@ export function TransferStockDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Traslado depósito → mostrador</DialogTitle>
+          <DialogTitle>Trasladar stock</DialogTitle>
           <DialogDescription>
-            Mover unidades del depósito al mostrador para {product?.name ?? 'el producto'}.
-            Disponible en depósito: {product?.warehouseStock ?? 0}.
+            Mover unidades entre mostrador y depósito para {product?.name ?? 'el producto'}.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>Dirección</Label>
+            <Select
+              value={fromLocation}
+              onValueChange={(value) => setFromLocation(value as TransferOrigin)}
+              items={[
+                { value: 'WAREHOUSE', label: 'Depósito → Mostrador' },
+                { value: 'LOCAL', label: 'Mostrador → Depósito' },
+              ]}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="WAREHOUSE">Depósito → Mostrador</SelectItem>
+                <SelectItem value="LOCAL">Mostrador → Depósito</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="rounded-md border bg-muted/40 p-3 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Mostrador</span>
+              <span className="tabular-nums">{product?.localStock ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Depósito</span>
+              <span className="tabular-nums">{product?.warehouseStock ?? 0}</span>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="transfer-quantity">Cantidad *</Label>
             <Input
@@ -79,6 +131,10 @@ export function TransferStockDialog({
               value={quantity}
               onChange={(event) => setQuantity(Number(event.target.value))}
             />
+            <p className="text-xs text-muted-foreground">
+              Se mueven del {originLabel.toLowerCase()} al {destinationLabel}. Disponible en{' '}
+              {originLabel.toLowerCase()}: {available}.
+            </p>
           </div>
         </div>
 

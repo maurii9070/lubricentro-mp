@@ -1,3 +1,5 @@
+import type { StockLocation } from '@/types/stockMovement';
+
 export interface ProductResponse {
   id: number;
   categoryId: number;
@@ -35,6 +37,7 @@ export interface ProductRequest {
 
 export interface TransferStockRequest {
   quantity: number;
+  fromLocation: Extract<StockLocation, 'LOCAL' | 'WAREHOUSE'>;
 }
 
 export interface ProductFilter {
