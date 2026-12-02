@@ -1,17 +1,21 @@
 package com.lubricentromp.api.service;
 
+import com.lubricentromp.api.dto.DailyClosingItemResponse;
 import com.lubricentromp.api.dto.DailyClosingOperationResponse;
 import com.lubricentromp.api.dto.DailyClosingReportResponse;
 import com.lubricentromp.api.dto.DrumConsumptionResponse;
 import com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse;
 import com.lubricentromp.api.dto.PaymentMethodTotalResponse;
+import com.lubricentromp.api.entity.Product;
 import com.lubricentromp.api.entity.Sale;
+import com.lubricentromp.api.entity.SaleDetail;
 import com.lubricentromp.api.entity.SalePayment;
 import com.lubricentromp.api.entity.VehicleService;
 import com.lubricentromp.api.enums.MovementType;
 import com.lubricentromp.api.enums.OperationType;
 import com.lubricentromp.api.enums.PaymentMethod;
 import com.lubricentromp.api.enums.SaleStatus;
+import com.lubricentromp.api.enums.SaleUnit;
 import com.lubricentromp.api.enums.Shift;
 import com.lubricentromp.api.enums.StockLocation;
 import com.lubricentromp.api.exception.BusinessRuleException;
@@ -82,6 +86,12 @@ public class ReportService {
                 ? saleRepository.findCompletedBetween(SaleStatus.COMPLETED, from, to)
                 : saleRepository.findCompletedBetweenAndShift(SaleStatus.COMPLETED, shift, from, to);
 
+        List<SaleDetail> details = sales.isEmpty()
+                ? List.of()
+                : saleDetailRepository.findBySaleIdInWithProductAndCategory(
+                        sales.stream().map(Sale::getId).toList()
+                );
+
         List<PaymentMethodTotalResponse> totalsByMethod = shift == null
                 ? salePaymentRepository.sumAmountsByPaymentMethod(SaleStatus.COMPLETED, from, to)
                 : salePaymentRepository.sumAmountsByPaymentMethodAndShift(SaleStatus.COMPLETED, shift, from, to);
@@ -145,13 +155,13 @@ public class ReportService {
                 completedServicesCount,
                 totalAmount,
                 completePaymentMethods(totalsByMethod),
-                buildOperations(sales),
+                buildOperations(sales, details),
                 drumConsumption,
                 normalizedDrumPriceTypeConsumption
         );
     }
 
-    private List<DailyClosingOperationResponse> buildOperations(List<Sale> sales) {
+    private List<DailyClosingOperationResponse> buildOperations(List<Sale> sales, List<SaleDetail> details) {
         if (sales.isEmpty()) {
             return List.of();
         }
@@ -168,6 +178,9 @@ public class ReportService {
                         Function.identity(),
                         (first, second) -> first
                 ));
+        Map<Long, List<SaleDetail>> detailsBySale = details
+                .stream()
+                .collect(Collectors.groupingBy(detail -> detail.getSale().getId()));
 
         List<DailyClosingOperationResponse> operations = new ArrayList<>();
         for (Sale sale : sales) {
@@ -180,6 +193,11 @@ public class ReportService {
                             SaleMapper.normalizeMoney(payment.getAmount())
                     ))
                     .toList();
+            List<DailyClosingItemResponse> items = detailsBySale
+                    .getOrDefault(sale.getId(), List.of())
+                    .stream()
+                    .map(this::toItemResponse)
+                    .toList();
             operations.add(new DailyClosingOperationResponse(
                     sale.getId(),
                     sale.getOperationDate(),
@@ -187,12 +205,40 @@ public class ReportService {
                     sale.getOperationType(),
                     describeOperation(sale, vehicleService),
                     vehicleService == null ? null : vehicleService.getVehicle().getLicensePlate(),
+                    vehicleService == null ? null : vehicleService.getVehicle().getBrandModel(),
                     vehicleService == null ? null : vehicleService.getMileage(),
                     SaleMapper.normalizeMoney(sale.getTotalCharged()),
+                    items,
                     payments
             ));
         }
         return operations;
+    }
+
+    private DailyClosingItemResponse toItemResponse(SaleDetail detail) {
+        Product product = detail.getProduct();
+        String categoryName = product == null ? null : product.getCategory().getName();
+        BigDecimal quantity = SaleMapper.normalizeQuantity(detail.getQuantity());
+        BigDecimal unitPrice = SaleMapper.normalizeMoney(detail.getUnitPriceSnapshot());
+        BigDecimal subtotal = SaleMapper.normalizeMoney(
+                detail.getQuantity().multiply(detail.getUnitPriceSnapshot())
+        );
+        return new DailyClosingItemResponse(
+                product == null ? null : product.getId(),
+                detail.getDescriptionSnapshot(),
+                product == null ? detail.getDescriptionSnapshot() : product.getName(),
+                quantity,
+                unitFor(categoryName),
+                unitPrice,
+                subtotal,
+                detail.getPriceType()
+        );
+    }
+
+    private SaleUnit unitFor(String categoryName) {
+        return DRUM_CATEGORY_NAME.equalsIgnoreCase(categoryName)
+                ? SaleUnit.LITER
+                : SaleUnit.UNIT;
     }
 
     private String describeOperation(Sale sale, VehicleService vehicleService) {

@@ -14,7 +14,10 @@ import com.lubricentromp.api.dto.DailyClosingReportResponse;
 import com.lubricentromp.api.dto.DrumConsumptionResponse;
 import com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse;
 import com.lubricentromp.api.dto.PaymentMethodTotalResponse;
+import com.lubricentromp.api.entity.Category;
+import com.lubricentromp.api.entity.Product;
 import com.lubricentromp.api.entity.Sale;
+import com.lubricentromp.api.entity.SaleDetail;
 import com.lubricentromp.api.entity.SalePayment;
 import com.lubricentromp.api.entity.Vehicle;
 import com.lubricentromp.api.entity.VehicleService;
@@ -22,6 +25,7 @@ import com.lubricentromp.api.enums.OperationType;
 import com.lubricentromp.api.enums.PaymentMethod;
 import com.lubricentromp.api.enums.PriceType;
 import com.lubricentromp.api.enums.SaleStatus;
+import com.lubricentromp.api.enums.SaleUnit;
 import com.lubricentromp.api.enums.Shift;
 import com.lubricentromp.api.enums.StockLocation;
 import com.lubricentromp.api.exception.BusinessRuleException;
@@ -101,6 +105,31 @@ class ReportServiceTest {
                 ));
         when(vehicleServiceRepository.findBySaleIdInWithVehicle(List.of(1L, 2L)))
                 .thenReturn(List.of(vehicleService));
+
+        Product drumOil = product(10L, "ACEITE 15W40 TAMBOR", "Aceite Tambor");
+        Product oilFilter = product(20L, "FILTRO DE ACEITE WEGA", "Filtro de Aceite");
+        Product airFilter = product(21L, "FILTRO DE AIRE WEGA", "Filtro de Aire");
+        when(saleDetailRepository.findBySaleIdInWithProductAndCategory(List.of(1L, 2L)))
+                .thenReturn(List.of(
+                        detail(quickSale, oilFilter, "FILTRO DE ACEITE WEGA", "1.00", "3000.00", null),
+                        detail(
+                                serviceSale,
+                                drumOil,
+                                "ACEITE 15W40 TAMBOR",
+                                "2.00",
+                                "6000.00",
+                                PriceType.SERVICE
+                        ),
+                        detail(
+                                serviceSale,
+                                drumOil,
+                                "ACEITE 15W40 TAMBOR",
+                                "2.50",
+                                "6000.00",
+                                PriceType.SERVICE
+                        ),
+                        detail(serviceSale, airFilter, "FILTRO DE AIRE WEGA", "1.00", "2500.00", null)
+                ));
         when(stockMovementRepository.sumConsumedLitersBetween(
                 eq(StockLocation.OPEN_DRUM),
                 anyList(),
@@ -158,7 +187,21 @@ class ReportServiceTest {
         assertEquals("AB123CD", serviceOperation.licensePlate());
         assertEquals(50000, serviceOperation.mileage());
         assertEquals("Service - Peugeot 408 (AB123CD)", serviceOperation.description());
+        assertEquals("Peugeot 408", serviceOperation.brandModel());
         assertEquals(2, serviceOperation.payments().size());
+
+        assertEquals(1, quickOperation.items().size());
+        assertEquals("FILTRO DE ACEITE WEGA", quickOperation.items().get(0).productName());
+        assertEquals(SaleUnit.UNIT, quickOperation.items().get(0).unit());
+        assertEquals(
+                0,
+                new BigDecimal("3000.00").compareTo(quickOperation.items().get(0).subtotal())
+        );
+
+        assertEquals(3, serviceOperation.items().size());
+        assertEquals(SaleUnit.LITER, serviceOperation.items().get(0).unit());
+        assertEquals(0, new BigDecimal("2.00").compareTo(serviceOperation.items().get(0).quantity()));
+        assertEquals(PriceType.SERVICE, serviceOperation.items().get(0).priceType());
 
         assertEquals(1, report.drumConsumption().size());
         assertEquals("Aceite 15W40", report.drumConsumption().get(0).productName());
@@ -291,5 +334,35 @@ class ReportServiceTest {
         vehicleService.setVehicle(vehicle);
         vehicleService.setMileage(mileage);
         return vehicleService;
+    }
+
+    private Product product(Long id, String name, String categoryName) {
+        Category category = new Category();
+        category.setId(id + 100);
+        category.setName(categoryName);
+        Product product = new Product();
+        product.setId(id);
+        product.setName(name);
+        product.setCategory(category);
+        product.setListPrice(new BigDecimal("1000.00"));
+        return product;
+    }
+
+    private SaleDetail detail(
+            Sale sale,
+            Product product,
+            String description,
+            String quantity,
+            String unitPrice,
+            PriceType priceType
+    ) {
+        SaleDetail detail = new SaleDetail();
+        detail.setSale(sale);
+        detail.setProduct(product);
+        detail.setDescriptionSnapshot(description);
+        detail.setQuantity(new BigDecimal(quantity));
+        detail.setUnitPriceSnapshot(new BigDecimal(unitPrice));
+        detail.setPriceType(priceType);
+        return detail;
     }
 }

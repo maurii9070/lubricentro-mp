@@ -13,8 +13,10 @@ public record DailyClosingOperationResponse(
         OperationType operationType,
         String description,
         String licensePlate,
+        String brandModel,
         Integer mileage,
         BigDecimal totalCharged,
+        List<DailyClosingItemResponse> items,
         List<PaymentMethodTotalResponse> payments
 ) {
 }
