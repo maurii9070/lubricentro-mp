@@ -184,12 +184,30 @@ public class StockMovementService {
     }
 
     @Transactional
-    public void registerLocalTransfer(Product product, int quantity, String reason) {
+    public void registerTransfer(
+            Product product,
+            int quantity,
+            StockLocation fromLocation,
+            StockLocation toLocation
+    ) {
+        String reason = "Traslado a "
+                + (toLocation == StockLocation.LOCAL ? "mostrador" : "depósito")
+                + ": "
+                + quantity
+                + " unidad(es).";
         stockMovementRepository.save(stockMovementMapper.toEntity(
                 product,
                 null,
-                MovementType.LOCAL_TRANSFER,
-                StockLocation.LOCAL,
+                MovementType.STOCK_TRANSFER,
+                fromLocation,
+                BigDecimal.valueOf(quantity).negate(),
+                reason
+        ));
+        stockMovementRepository.save(stockMovementMapper.toEntity(
+                product,
+                null,
+                MovementType.STOCK_TRANSFER,
+                toLocation,
                 BigDecimal.valueOf(quantity),
                 reason
         ));
