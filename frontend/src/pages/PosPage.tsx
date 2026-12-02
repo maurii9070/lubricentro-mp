@@ -39,6 +39,7 @@ export function PosPage() {
   const updateItemQuantity = usePosStore((state) => state.updateItemQuantity);
   const updateItemUnitPrice = usePosStore((state) => state.updateItemUnitPrice);
   const setSelectedVehicle = usePosStore((state) => state.setSelectedVehicle);
+  const clearVehicle = usePosStore((state) => state.clearVehicle);
   const setMileage = usePosStore((state) => state.setMileage);
   const setTechnicalNotes = usePosStore((state) => state.setTechnicalNotes);
   const setTotalCharged = usePosStore((state) => state.setTotalCharged);
@@ -243,6 +244,7 @@ export function PosPage() {
             <VehicleServicePanel
               selectedVehicle={selectedVehicle}
               onSelectVehicle={setSelectedVehicle}
+              onClearVehicle={clearVehicle}
               mileage={mileage}
               onMileageChange={setMileage}
               technicalNotes={technicalNotes}

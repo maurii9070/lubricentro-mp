@@ -41,6 +41,7 @@ interface PosState {
   updateItemQuantity: (key: string, quantity: number) => void;
   updateItemUnitPrice: (key: string, unitPrice: number) => void;
   setSelectedVehicle: (vehicle: VehicleResponse | null) => void;
+  clearVehicle: () => void;
   setMileage: (value: number | null) => void;
   setTechnicalNotes: (value: string) => void;
   setTotalCharged: (value: number) => void;
@@ -158,6 +159,9 @@ export const usePosStore = create<PosState>((set, get) => ({
   },
 
   setSelectedVehicle: (vehicle) => set({ selectedVehicle: vehicle }),
+
+  clearVehicle: () =>
+    set({ selectedVehicle: null, mileage: null, technicalNotes: '' }),
 
   setMileage: (value) => set({ mileage: value }),
 
