@@ -1,11 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 import { getMovementsByProduct } from '@/api/stockMovementApi';
+import {
+  formatMovementDay,
+  formatMovementTime,
+  formatQuantity,
+  groupMovements,
+  locationLabels,
+  movementBadgeClass,
+  movementTypeLabels,
+} from '@/lib/stockMovements';
 import { toast } from 'sonner';
 
+import type { StockMovementOperation } from '@/lib/stockMovements';
 import type { ProductResponse } from '@/types/product';
 import type { StockMovementResponse } from '@/types/stockMovement';
 
@@ -15,41 +25,61 @@ interface StockMovementsSheetProps {
   product: ProductResponse | null;
 }
 
-const movementLabels: Record<string, string> = {
-  PURCHASE_ENTRY: 'Compra',
-  LOCAL_TRANSFER: 'Traslado',
-  STOCK_TRANSFER: 'Traslado',
-  DRUM_OPENING: 'Apertura Tambor',
-  SALE_EXIT: 'Venta',
-  MANUAL_ADJUSTMENT: 'Ajuste Manual',
-  SALE_CANCELLATION: 'Anulación',
-};
+function OperationRow({ operation }: { operation: StockMovementOperation }) {
+  if (operation.kind === 'transfer') {
+    return (
+      <div className="flex items-start gap-3 px-3 py-2.5">
+        <span className="w-11 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
+          {formatMovementTime(operation.movementDate)}
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5 text-sm">
+            <Badge variant="outline" className={movementBadgeClass('STOCK_TRANSFER')}>
+              Traslado
+            </Badge>
+            <span className="font-medium">
+              {locationLabels[operation.fromLocation]} → {locationLabels[operation.toLocation]}
+            </span>
+          </div>
+          <p className="text-xs break-words text-muted-foreground">
+            {operation.reason ?? 'Sin motivo'}
+          </p>
+        </div>
+        <span className="shrink-0 text-sm font-medium tabular-nums">
+          {formatQuantity(operation.quantity, operation.toLocation)}
+        </span>
+      </div>
+    );
+  }
 
-const locationLabels: Record<string, string> = {
-  LOCAL: 'Mostrador',
-  WAREHOUSE: 'Depósito',
-  OPEN_DRUM: 'Tambor Abierto',
-};
+  const { movementType, location, quantity, saleId } = operation;
+  const positive = quantity > 0;
+  const negative = quantity < 0;
+  const quantityClass = positive ? 'text-emerald-600' : negative ? 'text-destructive' : '';
+  const locationDetail =
+    location === 'OPEN_DRUM' ? 'Tambor abierto' : `en ${locationLabels[location]}`;
 
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function formatQuantity(value: number, location: string): string {
-  const isDrum = location === 'OPEN_DRUM';
-  const decimals = isDrum ? 2 : 0;
-  return value.toLocaleString('es-AR', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
+  return (
+    <div className="flex items-start gap-3 px-3 py-2.5">
+      <span className="w-11 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
+        {formatMovementTime(operation.movementDate)}
+      </span>
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <Badge variant="outline" className={movementBadgeClass(movementType)}>
+            {movementTypeLabels[movementType] ?? movementType}
+          </Badge>
+          <span className="font-medium">{locationDetail}</span>
+          {saleId != null && <span className="text-xs text-muted-foreground">#{saleId}</span>}
+        </div>
+        <p className="text-xs break-words text-muted-foreground">{operation.reason ?? 'Sin motivo'}</p>
+      </div>
+      <span className={`shrink-0 text-sm font-medium tabular-nums ${quantityClass}`}>
+        {positive ? '+' : ''}
+        {formatQuantity(quantity, location)}
+      </span>
+    </div>
+  );
 }
 
 export function StockMovementsSheet({
@@ -79,65 +109,56 @@ export function StockMovementsSheet({
     };
   }, [open, product]);
 
+  const operations = useMemo(() => groupMovements(movements), [movements]);
+
+  const dayGroups = useMemo(() => {
+    const groups = new Map<string, StockMovementOperation[]>();
+    for (const operation of operations) {
+      const day = operation.movementDate.slice(0, 10);
+      const group = groups.get(day);
+      if (group) {
+        group.push(operation);
+      } else {
+        groups.set(day, [operation]);
+      }
+    }
+    return Array.from(groups, ([day, items]) => ({ day, items }));
+  }, [operations]);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-2xl">
+      <SheetContent className="sm:max-w-3xl">
         <SheetHeader>
           <SheetTitle>Historial de movimientos</SheetTitle>
           <SheetDescription>
             {product ? `${product.code ?? '-'} — ${product.name}` : 'Producto'}
+            {!loading && ` · ${operations.length} operación(es)`}
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 overflow-auto px-4">
+        <div className="flex-1 overflow-auto px-4 pb-4">
           {loading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Cargando...</p>
-          ) : movements.length === 0 ? (
+          ) : operations.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               Sin movimientos registrados.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Ubicación</TableHead>
-                  <TableHead className="text-right">Cantidad</TableHead>
-                  <TableHead>Motivo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {movements.map((movement) => {
-                  const positive = movement.quantity > 0;
-                  const negative = movement.quantity < 0;
-                  return (
-                    <TableRow key={movement.id}>
-                      <TableCell className="whitespace-nowrap text-xs">
-                        {formatDate(movement.movementDate)}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {movementLabels[movement.movementType] ?? movement.movementType}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {locationLabels[movement.location] ?? movement.location}
-                      </TableCell>
-                      <TableCell
-                        className={`text-right tabular-nums text-xs font-medium ${
-                          positive ? 'text-emerald-600' : negative ? 'text-destructive' : ''
-                        }`}
-                      >
-                        {positive ? '+' : ''}
-                        {formatQuantity(movement.quantity, movement.location)}
-                      </TableCell>
-                      <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground">
-                        {movement.reason ?? '-'}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <div className="space-y-5">
+              {dayGroups.map((group) => (
+                <section key={group.day} className="space-y-2">
+                  <h3 className="sticky top-0 z-10 bg-popover/95 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase backdrop-blur">
+                    {formatMovementDay(group.items[0].movementDate)}
+                    <span className="ml-2 font-normal normal-case">({group.items.length})</span>
+                  </h3>
+                  <div className="divide-y rounded-md border bg-background">
+                    {group.items.map((operation) => (
+                      <OperationRow key={operation.key} operation={operation} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
           )}
         </div>
       </SheetContent>
