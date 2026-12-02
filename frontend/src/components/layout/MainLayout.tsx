@@ -25,8 +25,8 @@ export function MainLayout() {
   const setCurrentShift = useAppStore((state) => state.setCurrentShift);
 
   return (
-    <div className="flex min-h-screen flex-col bg-muted/30 md:flex-row">
-      <aside className="flex w-full flex-col gap-4 border-b bg-background p-4 md:w-64 md:border-b-0 md:border-r">
+    <div className="flex min-h-screen flex-col bg-muted/30 md:flex-row print:bg-white">
+      <aside className="flex w-full flex-col gap-4 border-b bg-background p-4 md:w-64 md:border-b-0 md:border-r print:hidden">
         <div className="flex items-center gap-2">
           <BarChart3 className="size-6 text-primary" />
           <span className="text-lg font-semibold tracking-tight">Lubricentro MP</span>
@@ -82,7 +82,7 @@ export function MainLayout() {
         </nav>
       </aside>
 
-      <main className="flex-1 overflow-auto p-4 md:p-6">
+      <main className="flex-1 overflow-auto p-4 md:p-6 print:overflow-visible print:p-0">
         <Outlet />
       </main>
     </div>

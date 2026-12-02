@@ -9,11 +9,20 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { Copy, XCircle } from 'lucide-react';
+import { Copy, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { ClosingSalesTable } from '@/components/closing/ClosingSalesTable';
 import { getDailyClosingReport } from '@/api/reportApi';
 import { cancelSale } from '@/api/saleApi';
+import {
+  describeOperationPayments,
+  describeOperationSale,
+  formatCurrency,
+  formatDateTime,
+  formatLongDate,
+  formatQuantity,
+} from '@/lib/closing';
 
 import type {
   DailyClosingOperationResponse,
@@ -21,17 +30,7 @@ import type {
   DrumConsumptionResponse,
   DrumPriceTypeConsumptionResponse,
 } from '@/types/report';
-import type { PaymentMethod } from '@/types/common';
-
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
-
-const numberFormatter = new Intl.NumberFormat('es-AR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+import type { PaymentMethod, Shift } from '@/types/common';
 
 const paymentLabels: Record<PaymentMethod, string> = {
   CASH: 'Efectivo',
@@ -42,11 +41,6 @@ const paymentLabels: Record<PaymentMethod, string> = {
 };
 
 const paymentOrder: PaymentMethod[] = ['CASH', 'TRANSFER', 'DEBIT', 'CREDIT', 'QR'];
-
-const operationTypeLabels: Record<string, string> = {
-  QUICK_SALE: 'Venta Rápida',
-  SERVICE: 'Service',
-};
 
 const priceTypeLabels: Record<string, string> = {
   PARTICULAR: 'Particular',
@@ -60,6 +54,8 @@ const shiftLabels: Record<string, string> = {
   AFTERNOON: 'Turno Tarde',
 };
 
+const allShifts: Shift[] = ['MORNING', 'AFTERNOON'];
+
 function todayIso(): string {
   const now = new Date();
   const year = now.getFullYear();
@@ -68,16 +64,82 @@ function todayIso(): string {
   return `${year}-${month}-${day}`;
 }
 
-function formatTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-}
-
 function paymentTotal(report: DailyClosingReportResponse | null, method: PaymentMethod): number {
   if (!report) return 0;
   const found = report.paymentsByMethod.find((item) => item.paymentMethod === method);
   return found?.total ?? 0;
+}
+
+function visibleShifts(shiftFilter: 'ALL' | Shift): Shift[] {
+  return shiftFilter === 'ALL' ? allShifts : [shiftFilter];
+}
+
+function operationsForShift(
+  report: DailyClosingReportResponse,
+  shift: Shift
+): DailyClosingOperationResponse[] {
+  return report.operations.filter((operation) => operation.shift === shift);
+}
+
+function shiftTotal(operations: DailyClosingOperationResponse[]): number {
+  return operations.reduce((accumulator, operation) => accumulator + operation.totalCharged, 0);
+}
+
+function buildWhatsAppText(
+  report: DailyClosingReportResponse,
+  shiftFilter: 'ALL' | Shift
+): string {
+  const totalOperations = report.completedSalesCount + report.completedServicesCount;
+  const lines: string[] = [];
+  lines.push('📊 *Cierre de Caja - Lubricentro MP*');
+  lines.push(`📅 Fecha: ${formatLongDate(report.date)}`);
+  lines.push(`🕐 Turno: ${shiftLabels[shiftFilter]}`);
+  lines.push('');
+
+  for (const shift of visibleShifts(shiftFilter)) {
+    const operations = operationsForShift(report, shift);
+    if (operations.length === 0) continue;
+    lines.push(`*${shiftLabels[shift]}*`);
+    for (const operation of operations) {
+      lines.push(
+        `${formatDateTime(operation.operationDate)} | ${describeOperationSale(operation)} | ${formatCurrency(operation.totalCharged)} | ${describeOperationPayments(operation)}`
+      );
+    }
+    lines.push(`Total ${shiftLabels[shift]}: ${formatCurrency(shiftTotal(operations))}`);
+    lines.push('');
+  }
+
+  lines.push(
+    `🧾 Operaciones: ${totalOperations} (${report.completedSalesCount} ventas rápidas, ${report.completedServicesCount} services)`
+  );
+  lines.push(`💰 Total recaudado: ${formatCurrency(report.totalAmount)}`);
+  lines.push('');
+  lines.push('*Desglose por medio de pago:*');
+  for (const method of paymentOrder) {
+    lines.push(`  • ${paymentLabels[method]}: ${formatCurrency(paymentTotal(report, method))}`);
+  }
+
+  if (report.drumConsumption.length > 0) {
+    lines.push('');
+    lines.push('*Litros descontados por tambor:*');
+    for (const drum of report.drumConsumption) {
+      lines.push(
+        `  • ${drum.productName}: ${formatQuantity(drum.consumedLiters, 'LITER')} descontados`
+      );
+    }
+  }
+
+  if (report.drumPriceTypeConsumption.length > 0) {
+    lines.push('');
+    lines.push('*Ventas de tambores por tarifa:*');
+    for (const item of report.drumPriceTypeConsumption) {
+      lines.push(
+        `  • ${item.productName} (${priceTypeLabels[item.priceType ?? 'UNCLASSIFIED']}): ${formatQuantity(item.liters, 'LITER')} - ${formatCurrency(item.amount)}`
+      );
+    }
+  }
+
+  return lines.join('\n');
 }
 
 export function DailyClosingPage() {
@@ -85,6 +147,7 @@ export function DailyClosingPage() {
   const [shiftFilter, setShiftFilter] = useState<'ALL' | 'MORNING' | 'AFTERNOON'>('ALL');
   const [report, setReport] = useState<DailyClosingReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [generatedAt, setGeneratedAt] = useState('');
 
   const [cancelTarget, setCancelTarget] = useState<DailyClosingOperationResponse | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -94,9 +157,10 @@ export function DailyClosingPage() {
   async function loadReport() {
     setLoading(true);
     try {
-      const shift = shiftFilter === 'ALL' ? undefined : (shiftFilter as 'MORNING' | 'AFTERNOON');
+      const shift = shiftFilter === 'ALL' ? undefined : (shiftFilter as Shift);
       const data = await getDailyClosingReport(date, shift);
       setReport(data);
+      setGeneratedAt(new Date().toLocaleString('es-AR'));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo cargar el cierre de caja.');
     } finally {
@@ -141,38 +205,8 @@ export function DailyClosingPage() {
       toast.error('No hay datos para copiar.');
       return;
     }
-    const totalOperations = report.completedSalesCount + report.completedServicesCount;
-    const lines: string[] = [];
-    lines.push('📊 *Cierre de Caja - Lubricentro MP*');
-    lines.push(`📅 Fecha: ${report.date}`);
-    lines.push(`🕐 Turno: ${shiftLabels[shiftFilter]}`);
-    lines.push('');
-    lines.push(`🧾 Operaciones: ${totalOperations} (${report.completedSalesCount} ventas rápidas, ${report.completedServicesCount} services)`);
-    lines.push(`💰 Total recaudado: ${currencyFormatter.format(report.totalAmount)}`);
-    lines.push('');
-    lines.push('*Desglose por medio de pago:*');
-    for (const method of paymentOrder) {
-      lines.push(`  • ${paymentLabels[method]}: ${currencyFormatter.format(paymentTotal(report, method))}`);
-    }
-    if (report.drumConsumption.length > 0) {
-      lines.push('');
-      lines.push('*Litros descontados por tambor:*');
-      for (const drum of report.drumConsumption) {
-        lines.push(`  • ${drum.productName}: ${numberFormatter.format(drum.consumedLiters)} L descontados`);
-      }
-    }
-    if (report.drumPriceTypeConsumption.length > 0) {
-      lines.push('');
-      lines.push('*Ventas de tambores por tarifa:*');
-      for (const item of report.drumPriceTypeConsumption) {
-        lines.push(
-          `  • ${item.productName} (${priceTypeLabels[item.priceType ?? 'UNCLASSIFIED']}): ${numberFormatter.format(item.liters)} L - ${currencyFormatter.format(item.amount)}`
-        );
-      }
-    }
-    const text = lines.join('\n');
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(buildWhatsAppText(report, shiftFilter));
       toast.success('Resumen copiado al portapapeles.');
     } catch {
       toast.error('No se pudo copiar el resumen.');
@@ -182,21 +216,31 @@ export function DailyClosingPage() {
   const totalOperations = (report?.completedSalesCount ?? 0) + (report?.completedServicesCount ?? 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-6 print:space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Cierre de Caja</h1>
           <p className="text-sm text-muted-foreground">
-            Cierre diario y reporte de operaciones por turno.
+            Ventas del día, resumen de stock y control de tambores.
           </p>
         </div>
-        <Button onClick={handleCopyWhatsApp} disabled={!report || loading}>
-          <Copy className="size-4" />
-          Copiar Resumen para WhatsApp
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => window.print()}
+            disabled={!report || loading}
+          >
+            <Printer className="size-4" />
+            Imprimir / Guardar PDF
+          </Button>
+          <Button onClick={handleCopyWhatsApp} disabled={!report || loading}>
+            <Copy className="size-4" />
+            Copiar Resumen para WhatsApp
+          </Button>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:items-start md:gap-4">
+      <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:items-start md:gap-4 print:hidden">
         <div className="space-y-2 md:w-44">
           <Label htmlFor="closing-date">Fecha</Label>
           <Input
@@ -237,48 +281,108 @@ export function DailyClosingPage() {
         <p className="py-8 text-center text-sm text-muted-foreground">Sin datos.</p>
       ) : (
         <>
-          {/* Totales */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Card className="sm:col-span-2 lg:col-span-1">
-              <CardHeader>
-                <CardDescription>Total General Cobrado</CardDescription>
-                <CardTitle className="text-2xl">
-                  {currencyFormatter.format(report.totalAmount)}
-                </CardTitle>
-                <CardDescription>
-                  {totalOperations} operaciones ({report.completedSalesCount} ventas, {report.completedServicesCount} services)
-                </CardDescription>
-              </CardHeader>
-            </Card>
-            {paymentOrder.map((method) => (
-              <Card key={method}>
-                <CardHeader>
-                  <CardDescription>{paymentLabels[method]}</CardDescription>
-                  <CardTitle className="text-xl">
-                    {currencyFormatter.format(paymentTotal(report, method))}
-                  </CardTitle>
-                </CardHeader>
-              </Card>
-            ))}
+          {/* Encabezado del cierre */}
+          <div className="rounded-lg border bg-background p-4 print:border-0 print:p-0">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Lubricentro MP
+                </p>
+                <h2 className="text-xl font-bold tracking-tight">Cierre de Caja</h2>
+                <p className="text-sm capitalize text-muted-foreground">
+                  {formatLongDate(report.date)}
+                </p>
+              </div>
+              <div className="text-right text-sm">
+                <p className="font-medium">{shiftLabels[shiftFilter]}</p>
+                <p className="text-muted-foreground">
+                  {totalOperations} operaciones ({report.completedSalesCount} ventas,{' '}
+                  {report.completedServicesCount} services)
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Emitido: {generatedAt}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Resumen del día */}
+          <div className="rounded-lg border bg-background p-4 print:shadow-none">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Total del día
+                </p>
+                <p className="text-3xl font-bold tracking-tight tabular-nums">
+                  {formatCurrency(report.totalAmount)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {totalOperations} operaciones ({report.completedSalesCount} ventas,{' '}
+                  {report.completedServicesCount} services)
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {paymentOrder.map((method) => {
+                  const total = paymentTotal(report, method);
+                  if (total <= 0) return null;
+                  return (
+                    <div
+                      key={method}
+                      className="rounded-md border bg-muted/30 px-3 py-1.5 text-xs"
+                    >
+                      <span className="text-muted-foreground">{paymentLabels[method]}</span>
+                      <span className="ml-2 font-semibold tabular-nums">
+                        {formatCurrency(total)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Ventas por turno */}
+          <div className="space-y-5">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Ventas del día</h2>
+              <p className="text-sm text-muted-foreground">
+                Fecha, venta, importe y tipo de pago, separado por turno.
+              </p>
+            </div>
+
+            {visibleShifts(shiftFilter).map((shift) => {
+              const operations = operationsForShift(report, shift);
+              return (
+                <section key={shift} className="space-y-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-base font-semibold">{shiftLabels[shift]}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {operations.length} operaciones
+                    </p>
+                  </div>
+                  <ClosingSalesTable operations={operations} onCancel={openCancel} />
+                </section>
+              );
+            })}
           </div>
 
           {/* Consumo de tambores */}
           <div className="space-y-3">
             <h2 className="text-lg font-semibold tracking-tight">Litros descontados de tambores</h2>
             {report.drumConsumption.length === 0 ? (
-              <Card>
+              <Card className="print:shadow-none">
                 <CardContent className="py-6 text-center text-sm text-muted-foreground">
                   Sin consumo de aceite a granel en el período.
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 print:gap-2">
                 {report.drumConsumption.map((drum: DrumConsumptionResponse) => (
-                  <Card key={drum.productId}>
+                  <Card key={drum.productId} className="print:shadow-none">
                     <CardHeader>
                       <CardDescription>{drum.productName}</CardDescription>
                       <CardTitle className="text-xl">
-                        {numberFormatter.format(drum.consumedLiters)} L
+                        {formatQuantity(drum.consumedLiters, 'LITER')}
                       </CardTitle>
                       <CardDescription>descontados</CardDescription>
                     </CardHeader>
@@ -292,13 +396,13 @@ export function DailyClosingPage() {
           <div className="space-y-3">
             <h2 className="text-lg font-semibold tracking-tight">Ventas de tambores por tarifa</h2>
             {report.drumPriceTypeConsumption.length === 0 ? (
-              <Card>
+              <Card className="print:shadow-none">
                 <CardContent className="py-6 text-center text-sm text-muted-foreground">
                   Sin ventas de tambores en el período.
                 </CardContent>
               </Card>
             ) : (
-              <div className="rounded-md border">
+              <div className="rounded-md border print:shadow-none">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -309,98 +413,31 @@ export function DailyClosingPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {report.drumPriceTypeConsumption.map((item: DrumPriceTypeConsumptionResponse) => (
-                      <TableRow key={`${item.productId}-${item.priceType ?? 'UNCLASSIFIED'}`}>
-                        <TableCell>{item.productName}</TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={item.priceType === 'SERVICE' ? 'default' : 'outline'}
-                            className="text-xs"
-                          >
-                            {priceTypeLabels[item.priceType ?? 'UNCLASSIFIED']}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {numberFormatter.format(item.liters)} L
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {currencyFormatter.format(item.amount)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {report.drumPriceTypeConsumption.map(
+                      (item: DrumPriceTypeConsumptionResponse) => (
+                        <TableRow key={`${item.productId}-${item.priceType ?? 'UNCLASSIFIED'}`}>
+                          <TableCell>{item.productName}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={item.priceType === 'SERVICE' ? 'default' : 'outline'}
+                              className="text-xs"
+                            >
+                              {priceTypeLabels[item.priceType ?? 'UNCLASSIFIED']}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatQuantity(item.liters, 'LITER')}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatCurrency(item.amount)}
+                          </TableCell>
+                        </TableRow>
+                      )
+                    )}
                   </TableBody>
                 </Table>
               </div>
             )}
-          </div>
-
-          {/* Operaciones */}
-          <div className="space-y-3">
-            <h2 className="text-lg font-semibold tracking-tight">Operaciones del período</h2>
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Hora</TableHead>
-                    <TableHead>Turno</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Patente</TableHead>
-                    <TableHead>Resumen</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead className="text-right">Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {report.operations.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                        Sin operaciones en el período.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    report.operations.map((operation) => (
-                      <TableRow key={operation.saleId}>
-                        <TableCell className="whitespace-nowrap text-xs">
-                          {formatTime(operation.operationDate)}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {operation.shift === 'MORNING' ? 'Mañana' : 'Tarde'}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {operationTypeLabels[operation.operationType] ?? operation.operationType}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {operation.licensePlate ?? '-'}
-                        </TableCell>
-                        <TableCell className="max-w-[220px] truncate text-xs text-muted-foreground">
-                          {operation.description}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums text-xs font-medium">
-                          {currencyFormatter.format(operation.totalCharged)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs">
-                            Completada
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive"
-                            onClick={() => openCancel(operation)}
-                          >
-                            <XCircle className="size-4" />
-                            Anular
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
           </div>
         </>
       )}

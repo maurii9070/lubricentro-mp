@@ -1,8 +1,19 @@
-import type { Shift, OperationType, PaymentMethod, PriceType } from '@/types/common';
+import type { Shift, OperationType, PaymentMethod, PriceType, SaleUnit } from '@/types/common';
 
 export interface PaymentMethodTotalResponse {
   paymentMethod: PaymentMethod;
   total: number;
+}
+
+export interface DailyClosingItemResponse {
+  productId: number | null;
+  description: string;
+  productName: string;
+  quantity: number;
+  unit: SaleUnit;
+  unitPrice: number;
+  subtotal: number;
+  priceType: PriceType | null;
 }
 
 export interface DailyClosingOperationResponse {
@@ -12,8 +23,10 @@ export interface DailyClosingOperationResponse {
   operationType: OperationType;
   description: string;
   licensePlate: string | null;
+  brandModel: string | null;
   mileage: number | null;
   totalCharged: number;
+  items: DailyClosingItemResponse[];
   payments: PaymentMethodTotalResponse[];
 }
 
