@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -31,6 +32,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -279,6 +281,51 @@ class StockMovementServiceTest {
 
         assertTrue(exception.getMessage().contains("No hay un tambor abierto"));
         verifyNoInteractions(stockMovementRepository);
+    }
+
+    @Test
+    void registerTransferShouldPersistBothSidesOfTheMovement() {
+        Product product = product(1L, "Filtro de aceite", "Filtro de Aceite", 5, 10);
+        stubMovementSave(903L);
+
+        stockMovementService.registerTransfer(
+                product,
+                3,
+                StockLocation.WAREHOUSE,
+                StockLocation.LOCAL
+        );
+
+        ArgumentCaptor<StockMovement> captor = ArgumentCaptor.forClass(StockMovement.class);
+        verify(stockMovementRepository, times(2)).save(captor.capture());
+        StockMovement outbound = captor.getAllValues().get(0);
+        StockMovement inbound = captor.getAllValues().get(1);
+
+        assertEquals(MovementType.STOCK_TRANSFER, outbound.getMovementType());
+        assertEquals(StockLocation.WAREHOUSE, outbound.getLocation());
+        assertEquals(0, new BigDecimal("-3.00").compareTo(outbound.getQuantity()));
+        assertEquals(StockLocation.LOCAL, inbound.getLocation());
+        assertEquals(0, new BigDecimal("3.00").compareTo(inbound.getQuantity()));
+        assertEquals("Traslado a mostrador: 3 unidad(es).", inbound.getReason());
+        assertEquals(outbound.getReason(), inbound.getReason());
+    }
+
+    @Test
+    void registerTransferShouldUseDepositLabelWhenDestinationIsWarehouse() {
+        Product product = product(1L, "Filtro de aceite", "Filtro de Aceite", 5, 10);
+        stubMovementSave(904L);
+
+        stockMovementService.registerTransfer(
+                product,
+                2,
+                StockLocation.LOCAL,
+                StockLocation.WAREHOUSE
+        );
+
+        ArgumentCaptor<StockMovement> captor = ArgumentCaptor.forClass(StockMovement.class);
+        verify(stockMovementRepository, times(2)).save(captor.capture());
+        assertEquals(StockLocation.LOCAL, captor.getAllValues().get(0).getLocation());
+        assertEquals(StockLocation.WAREHOUSE, captor.getAllValues().get(1).getLocation());
+        assertEquals("Traslado a depósito: 2 unidad(es).", captor.getAllValues().get(1).getReason());
     }
 
     @Test

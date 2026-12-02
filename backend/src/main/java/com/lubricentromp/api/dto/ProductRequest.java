@@ -25,14 +25,6 @@ public record ProductRequest(
         @NotNull(message = "El indicador de control de stock es obligatorio.")
         Boolean tracksStock,
 
-        @NotNull(message = "El stock local es obligatorio.")
-        @PositiveOrZero(message = "El stock local no puede ser negativo.")
-        Integer localStock,
-
-        @NotNull(message = "El stock de depósito es obligatorio.")
-        @PositiveOrZero(message = "El stock de depósito no puede ser negativo.")
-        Integer warehouseStock,
-
         @NotNull(message = "El stock mínimo es obligatorio.")
         @PositiveOrZero(message = "El stock mínimo no puede ser negativo.")
         Integer minStock,

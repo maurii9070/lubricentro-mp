@@ -18,6 +18,7 @@ interface StockMovementsSheetProps {
 const movementLabels: Record<string, string> = {
   PURCHASE_ENTRY: 'Compra',
   LOCAL_TRANSFER: 'Traslado',
+  STOCK_TRANSFER: 'Traslado',
   DRUM_OPENING: 'Apertura Tambor',
   SALE_EXIT: 'Venta',
   MANUAL_ADJUSTMENT: 'Ajuste Manual',

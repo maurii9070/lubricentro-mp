@@ -81,6 +81,6 @@ public class ProductController {
             @PathVariable("id") Long id,
             @Valid @RequestBody StockTransferRequest request
     ) {
-        return productService.transferStock(id, request.quantity());
+        return productService.transferStock(id, request.quantity(), request.fromLocation());
     }
 }

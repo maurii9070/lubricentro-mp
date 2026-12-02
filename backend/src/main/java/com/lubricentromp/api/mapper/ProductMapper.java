@@ -13,6 +13,8 @@ public class ProductMapper {
         Product product = new Product();
         product.setCategory(category);
         applyRequest(product, request);
+        product.setLocalStock(0);
+        product.setWarehouseStock(0);
         product.setActive(true);
         return product;
     }
@@ -50,8 +52,6 @@ public class ProductMapper {
         product.setName(request.name().trim());
         product.setBrand(normalizeNullable(request.brand()));
         product.setTracksStock(request.tracksStock());
-        product.setLocalStock(request.localStock());
-        product.setWarehouseStock(request.warehouseStock());
         product.setMinStock(request.minStock());
         product.setListPrice(request.listPrice());
         product.setServicePrice(request.servicePrice());

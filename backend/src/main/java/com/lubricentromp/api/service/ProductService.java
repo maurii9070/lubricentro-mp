@@ -4,6 +4,7 @@ import com.lubricentromp.api.dto.ProductRequest;
 import com.lubricentromp.api.dto.ProductResponse;
 import com.lubricentromp.api.entity.Category;
 import com.lubricentromp.api.entity.Product;
+import com.lubricentromp.api.enums.StockLocation;
 import com.lubricentromp.api.exception.BusinessRuleException;
 import com.lubricentromp.api.exception.ResourceNotFoundException;
 import com.lubricentromp.api.mapper.ProductMapper;
@@ -100,28 +101,67 @@ public class ProductService {
     }
 
     @Transactional
-    public ProductResponse transferStock(Long id, Integer quantity) {
+    public ProductResponse transferStock(Long id, Integer quantity, StockLocation fromLocation) {
         if (quantity == null || quantity <= 0) {
             throw new BusinessRuleException("La cantidad a trasladar debe ser mayor a cero.");
         }
+        if (fromLocation == null) {
+            throw new BusinessRuleException("La ubicación de origen es obligatoria.");
+        }
+        if (fromLocation == StockLocation.OPEN_DRUM) {
+            throw new BusinessRuleException("Los traslados solo pueden realizarse entre mostrador y depósito.");
+        }
+        StockLocation toLocation = fromLocation == StockLocation.LOCAL
+                ? StockLocation.WAREHOUSE
+                : StockLocation.LOCAL;
         Product product = productRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el producto con id " + id + "."));
         if (!product.isActive()) {
             throw new BusinessRuleException("El producto '" + product.getName() + "' está inactivo.");
         }
-        if (product.getWarehouseStock() < quantity) {
-            throw new BusinessRuleException("No hay stock suficiente en depósito. Disponible: "
-                    + product.getWarehouseStock() + ", solicitado: " + quantity + ".");
+        if (!product.isTracksStock()) {
+            throw new BusinessRuleException("El producto '" + product.getName() + "' no controla stock.");
         }
-        product.setWarehouseStock(product.getWarehouseStock() - quantity);
-        product.setLocalStock(product.getLocalStock() + quantity);
+        int sourceStock = stockAt(product, fromLocation);
+        if (sourceStock < quantity) {
+            throw new BusinessRuleException("No hay stock suficiente en "
+                    + locationLabel(fromLocation)
+                    + ". Disponible: "
+                    + sourceStock
+                    + ", solicitado: "
+                    + quantity
+                    + ".");
+        }
+        int destinationStock = stockAt(product, toLocation);
+        validateStockRange((long) destinationStock + quantity, locationLabel(toLocation), product);
+        if (fromLocation == StockLocation.LOCAL) {
+            product.setLocalStock(sourceStock - quantity);
+            product.setWarehouseStock(destinationStock + quantity);
+        } else {
+            product.setWarehouseStock(sourceStock - quantity);
+            product.setLocalStock(destinationStock + quantity);
+        }
         Product savedProduct = productRepository.save(product);
-        stockMovementService.registerLocalTransfer(
-                savedProduct,
-                quantity,
-                "Traslado de depósito a local: " + quantity + " unidad(es)."
-        );
+        stockMovementService.registerTransfer(savedProduct, quantity, fromLocation, toLocation);
         return productMapper.toResponse(savedProduct);
+    }
+
+    private int stockAt(Product product, StockLocation location) {
+        return location == StockLocation.LOCAL ? product.getLocalStock() : product.getWarehouseStock();
+    }
+
+    private String locationLabel(StockLocation location) {
+        return location == StockLocation.LOCAL ? "mostrador" : "depósito";
+    }
+
+    private void validateStockRange(long stock, String locationLabel, Product product) {
+        if (stock > Integer.MAX_VALUE) {
+            throw new BusinessRuleException("El stock en "
+                    + locationLabel
+                    + " de '"
+                    + product.getName()
+                    + "' supera el máximo permitido.");
+        }
     }
 
     private Product findProduct(Long id) {
