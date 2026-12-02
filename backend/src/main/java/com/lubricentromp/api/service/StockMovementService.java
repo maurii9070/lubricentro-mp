@@ -16,6 +16,7 @@ import com.lubricentromp.api.repository.ProductRepository;
 import com.lubricentromp.api.repository.StockMovementRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -195,22 +196,27 @@ public class StockMovementService {
                 + ": "
                 + quantity
                 + " unidad(es).";
-        stockMovementRepository.save(stockMovementMapper.toEntity(
+        LocalDateTime movementDate = LocalDateTime.now();
+        StockMovement outbound = stockMovementMapper.toEntity(
                 product,
                 null,
                 MovementType.STOCK_TRANSFER,
                 fromLocation,
                 BigDecimal.valueOf(quantity).negate(),
                 reason
-        ));
-        stockMovementRepository.save(stockMovementMapper.toEntity(
+        );
+        outbound.setMovementDate(movementDate);
+        stockMovementRepository.save(outbound);
+        StockMovement inbound = stockMovementMapper.toEntity(
                 product,
                 null,
                 MovementType.STOCK_TRANSFER,
                 toLocation,
                 BigDecimal.valueOf(quantity),
                 reason
-        ));
+        );
+        inbound.setMovementDate(movementDate);
+        stockMovementRepository.save(inbound);
     }
 
     @Transactional
