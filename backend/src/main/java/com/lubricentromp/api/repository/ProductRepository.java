@@ -11,6 +11,12 @@ import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
+    @Query("""
+            SELECT p FROM Product p
+            JOIN FETCH p.category
+            WHERE p.active = true
+            ORDER BY p.name ASC
+            """)
     List<Product> findByActiveTrueOrderByNameAsc();
 
     boolean existsByCodeIgnoreCase(String code);
@@ -19,6 +25,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("""
             SELECT p FROM Product p
+            JOIN FETCH p.category
             WHERE p.active = true
               AND (
                 LOWER(REPLACE(REPLACE(p.name, '-', ''), ' ', '')) LIKE LOWER(CONCAT('%', :term, '%'))
@@ -30,6 +37,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("""
             SELECT p FROM Product p
+            JOIN FETCH p.category
             WHERE p.active = true
               AND p.category.name <> :excludedCategoryName
               AND (p.localStock + p.warehouseStock) <= p.minStock

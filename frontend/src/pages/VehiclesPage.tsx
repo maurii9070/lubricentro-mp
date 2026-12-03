@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { TablePagination } from '@/components/ui/table-pagination';
 import { Plus } from 'lucide-react';
 
 import { VehiclesTable } from '@/components/vehicles/VehiclesTable';
@@ -10,6 +11,7 @@ import { EditVehicleDialog } from '@/components/vehicles/EditVehicleDialog';
 import { VehicleHistorySheet } from '@/components/vehicles/VehicleHistorySheet';
 
 import { searchVehicles } from '@/api/vehicleApi';
+import { usePagination } from '@/lib/usePagination';
 import { toast } from 'sonner';
 
 import type { VehicleResponse } from '@/types/vehicle';
@@ -67,6 +69,9 @@ export function VehiclesPage() {
     });
   }, [vehicles, debouncedTerm]);
 
+  const { page, pageSize, totalItems, pageItems, setPage, setPageSize } =
+    usePagination(filteredVehicles);
+
   function handleEdit(vehicle: VehicleResponse) {
     setEditingVehicle(vehicle);
     setEditOpen(true);
@@ -104,7 +109,10 @@ export function VehiclesPage() {
         <Input
           id="vehicle-search"
           value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
+          onChange={(event) => {
+            setSearchTerm(event.target.value);
+            setPage(1);
+          }}
           placeholder="Buscar por patente o modelo (ej. AB482YZ, COROLLA)"
           className="h-9"
         />
@@ -116,7 +124,16 @@ export function VehiclesPage() {
       {loading ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Cargando padrón de vehículos...</p>
       ) : (
-        <VehiclesTable vehicles={filteredVehicles} onEdit={handleEdit} onHistory={handleHistory} />
+        <div className="space-y-3">
+          <VehiclesTable vehicles={pageItems} onEdit={handleEdit} onHistory={handleHistory} />
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+        </div>
       )}
 
       <NewVehicleDialog
