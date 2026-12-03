@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 public record SalePaymentResponse(
         Long id,
         PaymentMethod paymentMethod,
-        BigDecimal amount
+        BigDecimal amount,
+        Integer installments
 ) {
 }

@@ -45,6 +45,9 @@ public class Sale {
     @Column(name = "total_charged", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalCharged;
 
+    @Column(name = "surcharge_amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal surchargeAmount = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private SaleStatus status = SaleStatus.COMPLETED;

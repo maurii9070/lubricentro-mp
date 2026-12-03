@@ -121,7 +121,7 @@ class SaleServiceTest {
                 "Venta de mostrador",
                 null,
                 List.of(new SaleDetailRequest(1L, null, new BigDecimal("2"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("3000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("3000.00"), null))
         ));
 
         assertEquals(100L, response.id());
@@ -184,8 +184,8 @@ class SaleServiceTest {
                         new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)
                 ),
                 List.of(
-                        new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("20000.00")),
-                        new SalePaymentRequest(PaymentMethod.TRANSFER, new BigDecimal("9500.00"))
+                        new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("20000.00"), null),
+                        new SalePaymentRequest(PaymentMethod.TRANSFER, new BigDecimal("9500.00"), null)
                 )
         ));
 
@@ -243,7 +243,7 @@ class SaleServiceTest {
                 null,
                 new VehicleServiceRequest(5L, 50000, null),
                 List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("67500.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("67500.00"), null))
         ));
 
         assertEquals(0, new BigDecimal("15000.00").compareTo(response.items().get(0).unitPrice()));
@@ -272,7 +272,7 @@ class SaleServiceTest {
                 null,
                 null,
                 List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("54000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("54000.00"), null))
         ));
 
         assertEquals(0, new BigDecimal("12000.00").compareTo(response.items().get(0).unitPrice()));
@@ -303,7 +303,7 @@ class SaleServiceTest {
                 null,
                 new VehicleServiceRequest(5L, 50000, null),
                 List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("38250.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("38250.00"), null))
         ));
 
         assertEquals(0, new BigDecimal("8500.00").compareTo(response.items().get(0).unitPrice()));
@@ -335,7 +335,7 @@ class SaleServiceTest {
                 null,
                 new VehicleServiceRequest(5L, 50000, null),
                 List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), new BigDecimal("14000.00"))),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("63000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("63000.00"), null))
         ));
 
         assertEquals(0, new BigDecimal("14000.00").compareTo(response.items().get(0).unitPrice()));
@@ -353,8 +353,8 @@ class SaleServiceTest {
                 null,
                 List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
                 List.of(
-                        new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("600.00")),
-                        new SalePaymentRequest(PaymentMethod.TRANSFER, new BigDecimal("300.00"))
+                        new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("600.00"), null),
+                        new SalePaymentRequest(PaymentMethod.TRANSFER, new BigDecimal("300.00"), null)
                 )
         );
 
@@ -379,7 +379,7 @@ class SaleServiceTest {
                 null,
                 null,
                 List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -402,7 +402,7 @@ class SaleServiceTest {
                 null,
                 new VehicleServiceRequest(5L, null, null),
                 List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -432,7 +432,7 @@ class SaleServiceTest {
                 null,
                 new VehicleServiceRequest(5L, 50000, null),
                 List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("22500.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("22500.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -459,7 +459,7 @@ class SaleServiceTest {
                 null,
                 null,
                 List.of(new SaleDetailRequest(1L, null, new BigDecimal("2"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("3000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("3000.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -492,7 +492,7 @@ class SaleServiceTest {
                 null,
                 new VehicleServiceRequest(5L, 50000, null),
                 List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("22500.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("22500.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -521,7 +521,7 @@ class SaleServiceTest {
                 null,
                 null,
                 List.of(new SaleDetailRequest(1L, null, new BigDecimal("4.5"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("6750.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("6750.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -543,7 +543,7 @@ class SaleServiceTest {
                 null,
                 null,
                 List.of(new SaleDetailRequest(null, "   ", new BigDecimal("1"), new BigDecimal("1000.00"))),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -564,7 +564,7 @@ class SaleServiceTest {
                 null,
                 null,
                 List.of(new SaleDetailRequest(null, "Lavado completo", new BigDecimal("1"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -588,7 +588,7 @@ class SaleServiceTest {
                 null,
                 null,
                 List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1500.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1500.00"), null))
         );
 
         BusinessRuleException exception = assertThrows(
@@ -689,7 +689,7 @@ class SaleServiceTest {
                 null,
                 null,
                 List.of(new SaleDetailRequest(1L, null, new BigDecimal("2"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("3000.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("3000.00"), null))
         ));
 
         verify(stockMovementService).registerSaleExit(
@@ -725,7 +725,7 @@ class SaleServiceTest {
                 null,
                 new VehicleServiceRequest(5L, 50000, null),
                 List.of(new SaleDetailRequest(10L, null, new BigDecimal("4.5"), null)),
-                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("22500.00")))
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("22500.00"), null))
         ));
 
         verify(stockMovementService).registerSaleExit(
@@ -886,6 +886,151 @@ class SaleServiceTest {
                 eq(new BigDecimal("2.00")),
                 eq("Venta duplicada")
         );
+    }
+
+    @Test
+    void createSaleWithCreditPaymentShouldApplySurchargeAndKeepInstallments() {
+        Product filter = product(1L, "FAP-9013", "Filtro de aceite", "Filtro de Aceite", "1000.00", 10, true, true);
+        when(productRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(filter));
+        when(oilDrumRepository.existsByProductId(1L)).thenReturn(false);
+        stubSaleSave(100L);
+        stubDetailSave();
+        stubPaymentSave();
+
+        SaleResponse response = saleService.createSale(new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.QUICK_SALE,
+                new BigDecimal("1000.00"),
+                null,
+                null,
+                List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CREDIT, new BigDecimal("1200.00"), 1))
+        ));
+
+        assertEquals(0, new BigDecimal("1000.00").compareTo(response.baseTotal()));
+        assertEquals(0, new BigDecimal("200.00").compareTo(response.surchargeAmount()));
+        assertEquals(0, new BigDecimal("1200.00").compareTo(response.totalCharged()));
+        assertEquals(1, response.payments().get(0).installments());
+    }
+
+    @Test
+    void createSaleWithMixedPaymentsShouldApplySingleSurchargeAndAbsorbItInCredit() {
+        Product filter = product(1L, "FAP-9013", "Filtro de aceite", "Filtro de Aceite", "1000.00", 10, true, true);
+        when(productRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(filter));
+        when(oilDrumRepository.existsByProductId(1L)).thenReturn(false);
+        stubSaleSave(100L);
+        stubDetailSave();
+        stubPaymentSave();
+
+        SaleResponse response = saleService.createSale(new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.QUICK_SALE,
+                new BigDecimal("1000.00"),
+                null,
+                null,
+                List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
+                List.of(
+                        new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("500.00"), null),
+                        new SalePaymentRequest(PaymentMethod.CREDIT, new BigDecimal("700.00"), 3)
+                )
+        ));
+
+        assertEquals(0, new BigDecimal("1000.00").compareTo(response.baseTotal()));
+        assertEquals(0, new BigDecimal("200.00").compareTo(response.surchargeAmount()));
+        assertEquals(0, new BigDecimal("1200.00").compareTo(response.totalCharged()));
+        assertNull(response.payments().get(0).installments());
+        assertEquals(3, response.payments().get(1).installments());
+    }
+
+    @Test
+    void createSaleShouldRejectCreditPaymentWithoutInstallments() {
+        SaleRequest request = new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.QUICK_SALE,
+                new BigDecimal("1000.00"),
+                null,
+                null,
+                List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CREDIT, new BigDecimal("1200.00"), null))
+        );
+
+        BusinessRuleException exception = assertThrows(
+                BusinessRuleException.class,
+                () -> saleService.createSale(request)
+        );
+
+        assertTrue(exception.getMessage().contains("cuotas"));
+        verifyNoInteractions(saleRepository, productRepository, oilDrumRepository);
+    }
+
+    @Test
+    void createSaleShouldRejectInstallmentsOnNonCreditPayment() {
+        SaleRequest request = new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.QUICK_SALE,
+                new BigDecimal("1000.00"),
+                null,
+                null,
+                List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CASH, new BigDecimal("1000.00"), 3))
+        );
+
+        BusinessRuleException exception = assertThrows(
+                BusinessRuleException.class,
+                () -> saleService.createSale(request)
+        );
+
+        assertTrue(exception.getMessage().contains("Solo los pagos"));
+        verifyNoInteractions(saleRepository, productRepository, oilDrumRepository);
+    }
+
+    @Test
+    void createSaleShouldRejectInvalidInstallmentCount() {
+        SaleRequest request = new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.QUICK_SALE,
+                new BigDecimal("1000.00"),
+                null,
+                null,
+                List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CREDIT, new BigDecimal("1200.00"), 2))
+        );
+
+        BusinessRuleException exception = assertThrows(
+                BusinessRuleException.class,
+                () -> saleService.createSale(request)
+        );
+
+        assertTrue(exception.getMessage().contains("1 o 3"));
+        verifyNoInteractions(saleRepository, productRepository, oilDrumRepository);
+    }
+
+    @Test
+    void createSaleShouldRejectCreditPaymentThatDoesNotCoverSurcharge() {
+        SaleRequest request = new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.QUICK_SALE,
+                new BigDecimal("1000.00"),
+                null,
+                null,
+                List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CREDIT, new BigDecimal("1000.00"), 1))
+        );
+
+        BusinessRuleException exception = assertThrows(
+                BusinessRuleException.class,
+                () -> saleService.createSale(request)
+        );
+
+        assertTrue(exception.getMessage().contains("1000.00"));
+        assertTrue(exception.getMessage().contains("1200.00"));
+        verifyNoInteractions(saleRepository, productRepository, oilDrumRepository);
     }
 
     private StockMovement movement(Sale sale, Product product, StockLocation location, String quantity) {

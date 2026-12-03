@@ -38,4 +38,7 @@ public class SalePayment {
 
     @Column(name = "amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
+
+    @Column(name = "installments")
+    private Integer installments;
 }
