@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3,
   Car,
@@ -12,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useAppStore } from '@/store/useAppStore';
 
+const APP_NAME = 'Lubricentro MP';
+
 const navigationItems = [
   { to: '/', label: 'Panel y Tambores', icon: LayoutDashboard, end: true },
   { to: '/mostrador', label: 'Mostrador / Ventas', icon: ShoppingCart },
@@ -20,9 +23,23 @@ const navigationItems = [
   { to: '/cierre-caja', label: 'Cierre de Caja', icon: Wallet },
 ];
 
+const routeTitles: Record<string, string> = {
+  '/': 'Panel y Tambores',
+  '/mostrador': 'Mostrador / Ventas',
+  '/inventario': 'Inventario',
+  '/vehiculos': 'Vehículos',
+  '/cierre-caja': 'Cierre de Caja',
+};
+
 export function MainLayout() {
   const currentShift = useAppStore((state) => state.currentShift);
   const setCurrentShift = useAppStore((state) => state.setCurrentShift);
+  const location = useLocation();
+
+  useEffect(() => {
+    const pageTitle = routeTitles[location.pathname];
+    document.title = pageTitle ? `${pageTitle} | ${APP_NAME}` : APP_NAME;
+  }, [location.pathname]);
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/30 md:flex-row print:bg-white">
