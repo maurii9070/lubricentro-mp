@@ -22,10 +22,24 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
 
+app:
+  cors:
+    # Orígenes permitidos separados por coma. En producción se configura con CORS_ALLOWED_ORIGINS.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
 lubricentro:
   name: "Lubricentro MP"
   excel:
     path: ${EXCEL_PATH:../data/STOCK_MP_ESCRITORIO.xlsx}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
 
 server:
   port: ${PORT:8080}
