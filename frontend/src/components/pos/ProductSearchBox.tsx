@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { CurrencyInput } from '@/components/ui/currency-input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 import { searchProducts } from '@/api/productApi';
 import { isLooseOilCategory } from '@/constants/categories';
+import { formatCurrency } from '@/lib/currency';
 import { toast } from 'sonner';
 
 import type { ProductResponse } from '@/types/product';
@@ -32,7 +34,7 @@ export function ProductSearchBox({
 
   const [manualOpen, setManualOpen] = useState(false);
   const [manualDescription, setManualDescription] = useState('');
-  const [manualPrice, setManualPrice] = useState('');
+  const [manualPrice, setManualPrice] = useState(0);
 
   useEffect(() => {
     const handle = window.setTimeout(() => setDebouncedTerm(searchTerm), 250);
@@ -76,16 +78,12 @@ export function ProductSearchBox({
   }
 
   function handleManualSubmit() {
-    if (!manualDescription.trim() || !manualPrice) {
+    if (!manualDescription.trim() || manualPrice <= 0) {
       return;
     }
-    const price = Number(manualPrice);
-    if (Number.isNaN(price) || price < 0) {
-      return;
-    }
-    onAddManualItem(manualDescription.trim(), price);
+    onAddManualItem(manualDescription.trim(), manualPrice);
     setManualDescription('');
-    setManualPrice('');
+    setManualPrice(0);
     setManualOpen(false);
   }
 
@@ -100,7 +98,7 @@ export function ProductSearchBox({
               </Button>
             }
           />
-          <PopoverContent className="w-[360px] max-w-[calc(100vw-2rem)] p-0" align="start">
+          <PopoverContent className="w-[420px] max-w-[calc(100vw-2rem)] p-0" align="start">
             <Command shouldFilter={false}>
               <CommandInput
                 placeholder="Escribí al menos 2 caracteres..."
@@ -141,12 +139,12 @@ export function ProductSearchBox({
                               {product.code ? `${product.code} — ${product.name}` : product.name}
                             </span>
                             <span className="truncate text-xs text-muted-foreground">
-                              {product.brand} · Particular ${product.listPrice.toFixed(2)}
+                              {product.brand} · Particular {formatCurrency(product.listPrice)}
                               {isDrumOil && (
                                 <>
                                   {' · Service '}
                                   {product.servicePrice != null
-                                    ? `$${product.servicePrice.toFixed(2)}`
+                                    ? formatCurrency(product.servicePrice)
                                     : 'sin definir'}
                                 </>
                               )}
@@ -204,15 +202,13 @@ export function ProductSearchBox({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="manual-price">Precio unitario *</Label>
-              <Input
+              <Label htmlFor="manual-price">Precio unitario (ARS) *</Label>
+              <CurrencyInput
                 id="manual-price"
-                type="number"
-                min={0}
-                step="0.01"
                 value={manualPrice}
-                onChange={(event) => setManualPrice(event.target.value)}
-                placeholder="0.00"
+                onChange={setManualPrice}
+                ariaLabel="Precio unitario en pesos"
+                placeholder="0,00"
               />
             </div>
           </div>

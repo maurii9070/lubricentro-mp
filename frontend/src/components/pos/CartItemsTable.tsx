@@ -1,6 +1,9 @@
 import { Button } from '@/components/ui/button';
+import { CurrencyInput } from '@/components/ui/currency-input';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
+import { currencyFormatter } from '@/lib/currency';
 
 import type { PosCartItem } from '@/store/usePosStore';
 
@@ -10,11 +13,6 @@ interface CartItemsTableProps {
   onUpdateUnitPrice: (key: string, unitPrice: number) => void;
   onRemove: (key: string) => void;
 }
-
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
 
 export function CartItemsTable({
   items,
@@ -36,8 +34,8 @@ export function CartItemsTable({
         <TableRow>
           <TableHead>Ítem</TableHead>
           <TableHead className="w-24 text-right">Cantidad</TableHead>
-          <TableHead className="w-28 text-right">Precio unit.</TableHead>
-          <TableHead className="w-24 text-right">Subtotal</TableHead>
+          <TableHead className="w-36 text-right">Precio unit. (ARS)</TableHead>
+          <TableHead className="w-32 text-right">Subtotal</TableHead>
           <TableHead className="w-12" />
         </TableRow>
       </TableHeader>
@@ -75,15 +73,11 @@ export function CartItemsTable({
                 />
               </TableCell>
               <TableCell className="text-right">
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
+                <CurrencyInput
                   value={item.unitPrice}
-                  onChange={(event) =>
-                    onUpdateUnitPrice(item.key, Number(event.target.value))
-                  }
-                  className="h-7 w-24 text-right"
+                  onChange={(value) => onUpdateUnitPrice(item.key, value)}
+                  ariaLabel={`Precio unitario de ${item.description}`}
+                  className="h-7"
                 />
               </TableCell>
               <TableCell className="text-right tabular-nums">

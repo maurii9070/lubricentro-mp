@@ -1,8 +1,12 @@
+import { currencyFormatter, formatCurrency } from '@/lib/currency';
+
 import type { PaymentMethod, SaleUnit } from '@/types/common';
 import type {
   DailyClosingItemResponse,
   DailyClosingOperationResponse,
 } from '@/types/report';
+
+export { currencyFormatter, formatCurrency };
 
 const paymentLabels: Record<PaymentMethod, string> = {
   CASH: 'Efectivo',
@@ -12,11 +16,6 @@ const paymentLabels: Record<PaymentMethod, string> = {
   QR: 'QR',
 };
 
-export const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
-
 const literFormatter = new Intl.NumberFormat('es-AR', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -25,10 +24,6 @@ const literFormatter = new Intl.NumberFormat('es-AR', {
 const unitFormatter = new Intl.NumberFormat('es-AR', {
   maximumFractionDigits: 0,
 });
-
-export function formatCurrency(value: number | null | undefined): string {
-  return currencyFormatter.format(value ?? 0);
-}
 
 export function formatQuantity(quantity: number, unit: SaleUnit): string {
   return unit === 'LITER'
