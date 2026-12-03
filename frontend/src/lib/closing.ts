@@ -93,9 +93,32 @@ export function describeOperationSale(operation: DailyClosingOperationResponse):
 }
 
 export function describeOperationPayments(operation: DailyClosingOperationResponse): string {
-  const methods = Array.from(
-    new Set(operation.payments.map((payment) => payment.paymentMethod))
-  );
-  if (methods.length === 0) return 'Sin pagos';
-  return methods.map((method) => paymentLabels[method] ?? method).join(' + ');
+  if (operation.payments.length === 0) return 'Sin pagos';
+
+  const groupedPayments = new Map<string, { label: string; amount: number }>();
+  for (const payment of operation.payments) {
+    const baseLabel = paymentLabels[payment.paymentMethod] ?? payment.paymentMethod;
+    const label =
+      payment.paymentMethod === 'CREDIT' && payment.installments
+        ? `${baseLabel} (${payment.installments} ${
+            payment.installments === 1 ? 'cuota' : 'cuotas'
+          })`
+        : baseLabel;
+    const key = `${payment.paymentMethod}-${payment.installments ?? ''}`;
+    const grouped = groupedPayments.get(key);
+    if (grouped) {
+      grouped.amount += payment.amount;
+    } else {
+      groupedPayments.set(key, { label, amount: payment.amount });
+    }
+  }
+
+  const groups = Array.from(groupedPayments.values());
+  if (groups.length === 1) {
+    return groups[0].label;
+  }
+
+  return groups
+    .map((group) => `${group.label} ${formatCurrency(group.amount)}`)
+    .join(' + ');
 }

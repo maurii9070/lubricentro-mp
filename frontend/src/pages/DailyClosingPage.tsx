@@ -113,6 +113,9 @@ function buildWhatsAppText(
     `🧾 Operaciones: ${totalOperations} (${report.completedSalesCount} ventas rápidas, ${report.completedServicesCount} services)`
   );
   lines.push(`💰 Total recaudado: ${formatCurrency(report.totalAmount)}`);
+  if (report.surchargeTotal > 0) {
+    lines.push(`💳 Recargo tarjeta: ${formatCurrency(report.surchargeTotal)}`);
+  }
   lines.push('');
   lines.push('*Desglose por medio de pago:*');
   for (const method of paymentOrder) {
@@ -320,6 +323,11 @@ export function DailyClosingPage() {
                   {totalOperations} operaciones ({report.completedSalesCount} ventas,{' '}
                   {report.completedServicesCount} services)
                 </p>
+                {report.surchargeTotal > 0 && (
+                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                    Incluye {formatCurrency(report.surchargeTotal)} de recargo por tarjeta de crédito.
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 {paymentOrder.map((method) => {

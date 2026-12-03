@@ -5,6 +5,12 @@ export interface PaymentMethodTotalResponse {
   total: number;
 }
 
+export interface DailyClosingPaymentResponse {
+  paymentMethod: PaymentMethod;
+  amount: number;
+  installments: number | null;
+}
+
 export interface DailyClosingItemResponse {
   productId: number | null;
   description: string;
@@ -27,7 +33,7 @@ export interface DailyClosingOperationResponse {
   mileage: number | null;
   totalCharged: number;
   items: DailyClosingItemResponse[];
-  payments: PaymentMethodTotalResponse[];
+  payments: DailyClosingPaymentResponse[];
 }
 
 export interface DrumConsumptionResponse {
@@ -51,6 +57,7 @@ export interface DailyClosingReportResponse {
   completedSalesCount: number;
   completedServicesCount: number;
   totalAmount: number;
+  surchargeTotal: number;
   paymentsByMethod: PaymentMethodTotalResponse[];
   operations: DailyClosingOperationResponse[];
   drumConsumption: DrumConsumptionResponse[];
