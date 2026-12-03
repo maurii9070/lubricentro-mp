@@ -34,3 +34,7 @@ build/
 
 # Excel de datos (no versionado)
 *.xlsx
+
+# Entorno virtual y caché de los scripts de importación
+.venv/
+__pycache__/
