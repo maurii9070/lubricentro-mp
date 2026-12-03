@@ -14,7 +14,9 @@ interface ReviewSaleDialogProps {
   operationDate: string;
   items: PosCartItem[];
   subtotal: number;
-  totalCharged: number;
+  baseTotal: number;
+  surchargeAmount: number;
+  chargedTotal: number;
   payments: PosPayment[];
   selectedVehicle: VehicleResponse | null;
   mileage: number | null;
@@ -46,6 +48,16 @@ const operationLabels: Record<OperationType, string> = {
   SERVICE: 'Service de vehículo',
 };
 
+function describePayment(payment: PosPayment): string {
+  const label = PAYMENT_METHOD_LABELS[payment.paymentMethod];
+  if (payment.paymentMethod === 'CREDIT' && payment.installments) {
+    return `${label} · ${payment.installments} ${
+      payment.installments === 1 ? 'cuota' : 'cuotas'
+    }`;
+  }
+  return label;
+}
+
 export function ReviewSaleDialog({
   open,
   onOpenChange,
@@ -54,7 +66,9 @@ export function ReviewSaleDialog({
   operationDate,
   items,
   subtotal,
-  totalCharged,
+  baseTotal,
+  surchargeAmount,
+  chargedTotal,
   payments,
   selectedVehicle,
   mileage,
@@ -130,9 +144,19 @@ export function ReviewSaleDialog({
               <span className="text-muted-foreground">Subtotal calculado</span>
               <span className="tabular-nums">{currencyFormatter.format(subtotal)}</span>
             </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Total base</span>
+              <span className="tabular-nums">{currencyFormatter.format(baseTotal)}</span>
+            </div>
+            {surchargeAmount > 0 && (
+              <div className="flex items-center justify-between text-amber-700 dark:text-amber-300">
+                <span>Recargo tarjeta crédito (20%)</span>
+                <span className="tabular-nums">{currencyFormatter.format(surchargeAmount)}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between font-semibold">
               <span>Total a cobrar</span>
-              <span className="tabular-nums">{currencyFormatter.format(totalCharged)}</span>
+              <span className="tabular-nums">{currencyFormatter.format(chargedTotal)}</span>
             </div>
           </div>
 
@@ -140,7 +164,7 @@ export function ReviewSaleDialog({
             <span className="text-xs font-medium text-muted-foreground">Pagos</span>
             {payments.map((payment, index) => (
               <div key={index} className="flex items-center justify-between text-xs">
-                <span>{PAYMENT_METHOD_LABELS[payment.paymentMethod]}</span>
+                <span>{describePayment(payment)}</span>
                 <span className="tabular-nums">{currencyFormatter.format(payment.amount)}</span>
               </div>
             ))}

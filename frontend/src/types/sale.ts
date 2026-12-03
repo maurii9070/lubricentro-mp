@@ -11,6 +11,7 @@ export interface SaleDetailRequest {
 export interface SalePaymentRequest {
   paymentMethod: PaymentMethod;
   amount: number;
+  installments?: number | null;
 }
 
 export interface VehicleServiceRequest {
@@ -23,7 +24,7 @@ export interface SaleRequest {
   operationDate?: string | null;
   shift: Shift;
   operationType: OperationType;
-  totalCharged: number;
+  baseTotal: number;
   notes?: string | null;
   vehicleService?: VehicleServiceRequest | null;
   items: SaleDetailRequest[];
@@ -44,6 +45,7 @@ export interface SalePaymentResponse {
   id: number;
   paymentMethod: PaymentMethod;
   amount: number;
+  installments: number | null;
 }
 
 export interface VehicleServiceResponse {
@@ -62,6 +64,8 @@ export interface SaleResponse {
   operationType: OperationType;
   status: 'COMPLETED' | 'CANCELLED';
   calculatedSubtotal: number;
+  baseTotal: number;
+  surchargeAmount: number;
   totalCharged: number;
   notes: string | null;
   vehicleService: VehicleServiceResponse | null;

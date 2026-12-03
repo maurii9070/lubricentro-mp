@@ -33,7 +33,6 @@ public class SaleMapper {
         sale.setShift(request.shift());
         sale.setOperationType(request.operationType());
         sale.setStatus(SaleStatus.COMPLETED);
-        sale.setTotalCharged(normalizeMoney(request.totalCharged()));
         sale.setNotes(normalizeNullable(request.notes()));
         return sale;
     }
@@ -61,6 +60,7 @@ public class SaleMapper {
         payment.setSale(sale);
         payment.setPaymentMethod(request.paymentMethod());
         payment.setAmount(normalizeMoney(request.amount()));
+        payment.setInstallments(request.installments());
         return payment;
     }
 
@@ -86,6 +86,11 @@ public class SaleMapper {
         VehicleServiceResponse vehicleServiceResponse = vehicleService == null
                 ? null
                 : toVehicleServiceResponse(sale, vehicleService);
+        BigDecimal totalCharged = normalizeMoney(sale.getTotalCharged());
+        BigDecimal surchargeAmount = normalizeMoney(
+                sale.getSurchargeAmount() == null ? BigDecimal.ZERO : sale.getSurchargeAmount()
+        );
+        BigDecimal baseTotal = normalizeMoney(totalCharged.subtract(surchargeAmount));
         return new SaleResponse(
                 sale.getId(),
                 sale.getOperationDate(),
@@ -93,7 +98,9 @@ public class SaleMapper {
                 sale.getOperationType(),
                 sale.getStatus(),
                 normalizeMoney(sale.getCalculatedSubtotal()),
-                normalizeMoney(sale.getTotalCharged()),
+                baseTotal,
+                surchargeAmount,
+                totalCharged,
                 sale.getNotes(),
                 vehicleServiceResponse,
                 details.stream().map(this::toDetailResponse).toList(),
@@ -129,7 +136,8 @@ public class SaleMapper {
         return new SalePaymentResponse(
                 payment.getId(),
                 payment.getPaymentMethod(),
-                normalizeMoney(payment.getAmount())
+                normalizeMoney(payment.getAmount()),
+                payment.getInstallments()
         );
     }
 

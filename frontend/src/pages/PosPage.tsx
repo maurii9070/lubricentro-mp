@@ -13,7 +13,11 @@ import { listOpenOilDrums } from '@/api/oilDrumApi';
 import { createSale } from '@/api/saleApi';
 import { isLooseOilCategory } from '@/constants/categories';
 import { useAppStore } from '@/store/useAppStore';
-import { usePosStore } from '@/store/usePosStore';
+import {
+  calculateChargedTotal,
+  calculateCreditSurcharge,
+  usePosStore,
+} from '@/store/usePosStore';
 import { toast } from 'sonner';
 
 import type { PriceType } from '@/types/common';
@@ -28,7 +32,7 @@ export function PosPage() {
   const selectedVehicle = usePosStore((state) => state.selectedVehicle);
   const mileage = usePosStore((state) => state.mileage);
   const technicalNotes = usePosStore((state) => state.technicalNotes);
-  const totalCharged = usePosStore((state) => state.totalCharged);
+  const baseTotal = usePosStore((state) => state.baseTotal);
   const isTotalOverridden = usePosStore((state) => state.isTotalOverridden);
   const payments = usePosStore((state) => state.payments);
 
@@ -42,8 +46,8 @@ export function PosPage() {
   const clearVehicle = usePosStore((state) => state.clearVehicle);
   const setMileage = usePosStore((state) => state.setMileage);
   const setTechnicalNotes = usePosStore((state) => state.setTechnicalNotes);
-  const setTotalCharged = usePosStore((state) => state.setTotalCharged);
-  const resetTotalCharged = usePosStore((state) => state.resetTotalCharged);
+  const setBaseTotal = usePosStore((state) => state.setBaseTotal);
+  const resetBaseTotal = usePosStore((state) => state.resetBaseTotal);
   const addPayment = usePosStore((state) => state.addPayment);
   const removePayment = usePosStore((state) => state.removePayment);
   const updatePayment = usePosStore((state) => state.updatePayment);
@@ -78,6 +82,16 @@ export function PosPage() {
   const subtotal = useMemo(
     () => items.reduce((accumulator, item) => accumulator + item.quantity * item.unitPrice, 0),
     [items]
+  );
+
+  const surchargeAmount = useMemo(
+    () => calculateCreditSurcharge(baseTotal, payments),
+    [baseTotal, payments]
+  );
+
+  const chargedTotal = useMemo(
+    () => calculateChargedTotal(baseTotal, payments),
+    [baseTotal, payments]
   );
 
   function handleAddProduct(product: ProductResponse) {
@@ -131,7 +145,7 @@ export function PosPage() {
       return;
     }
     const paymentsTotal = payments.reduce((accumulator, payment) => accumulator + payment.amount, 0);
-    if (Math.abs(paymentsTotal - totalCharged) > 0.005) {
+    if (Math.abs(paymentsTotal - chargedTotal) > 0.005) {
       toast.error('Los pagos no coinciden con el total cobrado.');
       return;
     }
@@ -145,7 +159,7 @@ export function PosPage() {
         operationDate: operationDate || null,
         shift: currentShift,
         operationType,
-        totalCharged,
+        baseTotal,
         notes: null,
         vehicleService:
           operationType === 'SERVICE' && selectedVehicle
@@ -164,6 +178,7 @@ export function PosPage() {
         payments: payments.map((payment) => ({
           paymentMethod: payment.paymentMethod,
           amount: payment.amount,
+          installments: payment.installments,
         })),
       });
       toast.success('Operación registrada correctamente.');
@@ -256,10 +271,12 @@ export function PosPage() {
         <div className="lg:mt-16">
           <PaymentSummaryCard
           subtotal={subtotal}
-          totalCharged={totalCharged}
+          baseTotal={baseTotal}
+          surchargeAmount={surchargeAmount}
+          chargedTotal={chargedTotal}
           isTotalOverridden={isTotalOverridden}
-          onTotalChargedChange={setTotalCharged}
-          onResetTotal={resetTotalCharged}
+          onBaseTotalChange={setBaseTotal}
+          onResetTotal={resetBaseTotal}
           payments={payments}
           onAddPayment={addPayment}
           onRemovePayment={removePayment}
@@ -282,7 +299,9 @@ export function PosPage() {
         operationDate={operationDate}
         items={items}
         subtotal={subtotal}
-        totalCharged={totalCharged}
+        baseTotal={baseTotal}
+        surchargeAmount={surchargeAmount}
+        chargedTotal={chargedTotal}
         payments={payments}
         selectedVehicle={selectedVehicle}
         mileage={mileage}

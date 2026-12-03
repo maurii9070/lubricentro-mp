@@ -21,10 +21,10 @@ public record SaleRequest(
         @NotNull(message = "El tipo de operación es obligatorio.")
         OperationType operationType,
 
-        @NotNull(message = "El total cobrado es obligatorio.")
-        @PositiveOrZero(message = "El total cobrado no puede ser negativo.")
-        @Digits(integer = 8, fraction = 2, message = "El total cobrado debe tener como máximo 8 enteros y 2 decimales.")
-        BigDecimal totalCharged,
+        @NotNull(message = "El total base es obligatorio.")
+        @PositiveOrZero(message = "El total base no puede ser negativo.")
+        @Digits(integer = 8, fraction = 2, message = "El total base debe tener como máximo 8 enteros y 2 decimales.")
+        BigDecimal baseTotal,
 
         @Size(max = 2000, message = "Las notas no pueden superar los 2000 caracteres.")
         String notes,

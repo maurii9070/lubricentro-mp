@@ -170,6 +170,7 @@ class ReportServiceTest {
         assertEquals(1, report.completedSalesCount());
         assertEquals(1, report.completedServicesCount());
         assertEquals(0, new BigDecimal("32500.00").compareTo(report.totalAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(report.surchargeTotal()));
         assertEquals(5, report.paymentsByMethod().size());
         assertEquals(0, new BigDecimal("20000.00").compareTo(totalOf(report, PaymentMethod.CASH)));
         assertEquals(0, new BigDecimal("12500.00").compareTo(totalOf(report, PaymentMethod.TRANSFER)));
@@ -263,6 +264,7 @@ class ReportServiceTest {
         assertEquals(0, report.completedSalesCount());
         assertEquals(0, report.completedServicesCount());
         assertEquals(0, BigDecimal.ZERO.compareTo(report.totalAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(report.surchargeTotal()));
         assertEquals(5, report.paymentsByMethod().size());
         assertTrue(report.operations().isEmpty());
         report.paymentsByMethod().forEach(total ->
@@ -290,6 +292,61 @@ class ReportServiceTest {
         verifyNoInteractions(saleRepository, salePaymentRepository, stockMovementRepository);
     }
 
+    @Test
+    void dailyClosingShouldReportSurchargeAndCreditInstallments() {
+        Sale sale = sale(4L, OperationType.QUICK_SALE, Shift.MORNING, "1200.00");
+        sale.setCalculatedSubtotal(new BigDecimal("1000.00"));
+        sale.setSurchargeAmount(new BigDecimal("200.00"));
+
+        when(saleRepository.findCompletedBetweenAndShift(
+                SaleStatus.COMPLETED,
+                Shift.MORNING,
+                FROM,
+                TO
+        )).thenReturn(List.of(sale));
+        when(salePaymentRepository.sumAmountsByPaymentMethodAndShift(
+                SaleStatus.COMPLETED,
+                Shift.MORNING,
+                FROM,
+                TO
+        )).thenReturn(List.of(
+                new PaymentMethodTotalResponse(PaymentMethod.CREDIT, new BigDecimal("1200.00"))
+        ));
+        when(salePaymentRepository.findBySaleIdInOrderBySaleIdAsc(List.of(4L)))
+                .thenReturn(List.of(payment(sale, PaymentMethod.CREDIT, "1200.00", 3)));
+        when(vehicleServiceRepository.findBySaleIdInWithVehicle(List.of(4L)))
+                .thenReturn(List.of());
+        when(saleDetailRepository.findBySaleIdInWithProductAndCategory(List.of(4L)))
+                .thenReturn(List.of());
+        when(stockMovementRepository.sumConsumedLitersBetween(
+                eq(StockLocation.OPEN_DRUM),
+                anyList(),
+                eq(FROM),
+                eq(TO)
+        )).thenReturn(List.of());
+        when(saleDetailRepository.sumDrumSalesByPriceTypeAndShiftBetween(
+                SaleStatus.COMPLETED,
+                Shift.MORNING,
+                FROM,
+                TO,
+                "Aceite Tambor"
+        )).thenReturn(List.of());
+
+        DailyClosingReportResponse report = reportService.getDailyClosingReport(
+                REPORT_DATE,
+                Shift.MORNING
+        );
+
+        assertEquals(0, new BigDecimal("200.00").compareTo(report.surchargeTotal()));
+        assertEquals(0, new BigDecimal("1200.00").compareTo(report.totalAmount()));
+        DailyClosingOperationResponse operation = report.operations().get(0);
+        assertEquals(0, new BigDecimal("1200.00").compareTo(operation.totalCharged()));
+        assertEquals(1, operation.payments().size());
+        assertEquals(PaymentMethod.CREDIT, operation.payments().get(0).paymentMethod());
+        assertEquals(0, new BigDecimal("1200.00").compareTo(operation.payments().get(0).amount()));
+        assertEquals(3, operation.payments().get(0).installments());
+    }
+
     private BigDecimal totalOf(DailyClosingReportResponse report, PaymentMethod paymentMethod) {
         return report.paymentsByMethod()
                 .stream()
@@ -312,10 +369,20 @@ class ReportServiceTest {
     }
 
     private SalePayment payment(Sale sale, PaymentMethod paymentMethod, String amount) {
+        return payment(sale, paymentMethod, amount, null);
+    }
+
+    private SalePayment payment(
+            Sale sale,
+            PaymentMethod paymentMethod,
+            String amount,
+            Integer installments
+    ) {
         SalePayment payment = new SalePayment();
         payment.setSale(sale);
         payment.setPaymentMethod(paymentMethod);
         payment.setAmount(new BigDecimal(amount));
+        payment.setInstallments(installments);
         return payment;
     }
 

@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-import type { SaleResponse } from '@/types/sale';
+import type { SalePaymentResponse, SaleResponse } from '@/types/sale';
 
 interface ReceiptDialogProps {
   open: boolean;
@@ -32,6 +32,16 @@ const operationLabels: Record<string, string> = {
   QUICK_SALE: 'Venta rápida',
   SERVICE: 'Service de vehículo',
 };
+
+function describePayment(payment: SalePaymentResponse): string {
+  const label = PAYMENT_METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod;
+  if (payment.paymentMethod === 'CREDIT' && payment.installments) {
+    return `${label} · ${payment.installments} ${
+      payment.installments === 1 ? 'cuota' : 'cuotas'
+    }`;
+  }
+  return label;
+}
 
 export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) {
   if (!sale) {
@@ -103,18 +113,30 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
             </TableBody>
           </Table>
 
-          <div className="flex items-center justify-between border-t pt-2">
-            <span className="font-semibold">Total cobrado</span>
-            <span className="font-semibold tabular-nums">
-              {currencyFormatter.format(sale.totalCharged)}
-            </span>
+          <div className="space-y-1 border-t pt-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Total base</span>
+              <span className="tabular-nums">{currencyFormatter.format(sale.baseTotal)}</span>
+            </div>
+            {sale.surchargeAmount > 0 && (
+              <div className="flex items-center justify-between text-sm text-amber-700 dark:text-amber-300">
+                <span>Recargo tarjeta crédito (20%)</span>
+                <span className="tabular-nums">
+                  {currencyFormatter.format(sale.surchargeAmount)}
+                </span>
+              </div>
+            )}
+            <div className="flex items-center justify-between border-t pt-2 font-semibold">
+              <span>Total cobrado</span>
+              <span className="tabular-nums">{currencyFormatter.format(sale.totalCharged)}</span>
+            </div>
           </div>
 
           <div className="space-y-1">
             <span className="text-xs font-medium text-muted-foreground">Pagos</span>
             {sale.payments.map((payment) => (
               <div key={payment.id} className="flex items-center justify-between text-xs">
-                <span>{PAYMENT_METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod}</span>
+                <span>{describePayment(payment)}</span>
                 <span className="tabular-nums">{currencyFormatter.format(payment.amount)}</span>
               </div>
             ))}

@@ -14,6 +14,8 @@ public record SaleResponse(
         OperationType operationType,
         SaleStatus status,
         BigDecimal calculatedSubtotal,
+        BigDecimal baseTotal,
+        BigDecimal surchargeAmount,
         BigDecimal totalCharged,
         String notes,
         VehicleServiceResponse vehicleService,

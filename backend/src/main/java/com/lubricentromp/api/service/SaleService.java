@@ -17,6 +17,7 @@ import com.lubricentromp.api.entity.Vehicle;
 import com.lubricentromp.api.entity.VehicleService;
 import com.lubricentromp.api.enums.DrumStatus;
 import com.lubricentromp.api.enums.OperationType;
+import com.lubricentromp.api.enums.PaymentMethod;
 import com.lubricentromp.api.enums.PriceType;
 import com.lubricentromp.api.enums.SaleStatus;
 import com.lubricentromp.api.enums.StockLocation;
@@ -34,6 +35,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +46,8 @@ public class SaleService {
     private static final String DRUM_CATEGORY_NAME = "Aceite Tambor";
     private static final int DESCRIPTION_MAX_LENGTH = 255;
     private static final int NOTES_MAX_LENGTH = 255;
+    private static final BigDecimal CREDIT_SURCHARGE_RATE = new BigDecimal("0.20");
+    private static final Set<Integer> ALLOWED_INSTALLMENTS = Set.of(1, 3);
 
     private final SaleRepository saleRepository;
     private final VehicleServiceRepository vehicleServiceRepository;
@@ -81,9 +85,12 @@ public class SaleService {
     public SaleResponse createSale(SaleRequest request) {
         validateRequest(request);
         Vehicle vehicle = resolveVehicle(request);
-        validatePayments(request);
+        CreditSurcharge surcharge = calculateCreditSurcharge(request);
+        validatePayments(request, surcharge.totalCharged());
 
         Sale sale = saleMapper.toEntity(request);
+        sale.setSurchargeAmount(surcharge.amount());
+        sale.setTotalCharged(surcharge.totalCharged());
         List<SaleDetail> details = new ArrayList<>();
         List<PendingMovement> pendingMovements = new ArrayList<>();
         BigDecimal calculatedSubtotal = BigDecimal.ZERO;
@@ -200,8 +207,8 @@ public class SaleService {
         if (request.operationType() == null) {
             throw new BusinessRuleException("El tipo de operación es obligatorio.");
         }
-        if (request.totalCharged() == null || request.totalCharged().signum() < 0) {
-            throw new BusinessRuleException("El total cobrado es obligatorio y no puede ser negativo.");
+        if (request.baseTotal() == null || request.baseTotal().signum() < 0) {
+            throw new BusinessRuleException("El total base es obligatorio y no puede ser negativo.");
         }
         if (request.items() == null || request.items().isEmpty()) {
             throw new BusinessRuleException("La venta debe incluir al menos un ítem.");
@@ -230,7 +237,19 @@ public class SaleService {
         return null;
     }
 
-    private void validatePayments(SaleRequest request) {
+    private CreditSurcharge calculateCreditSurcharge(SaleRequest request) {
+        BigDecimal baseTotal = SaleMapper.normalizeMoney(request.baseTotal());
+        boolean hasCreditPayment = request.payments()
+                .stream()
+                .anyMatch(payment -> payment != null && payment.paymentMethod() == PaymentMethod.CREDIT);
+        BigDecimal surchargeAmount = hasCreditPayment
+                ? SaleMapper.normalizeMoney(baseTotal.multiply(CREDIT_SURCHARGE_RATE))
+                : SaleMapper.normalizeMoney(BigDecimal.ZERO);
+        BigDecimal totalCharged = SaleMapper.normalizeMoney(baseTotal.add(surchargeAmount));
+        return new CreditSurcharge(surchargeAmount, totalCharged);
+    }
+
+    private void validatePayments(SaleRequest request, BigDecimal totalCharged) {
         BigDecimal paymentsTotal = BigDecimal.ZERO;
         for (SalePaymentRequest payment : request.payments()) {
             if (payment == null || payment.paymentMethod() == null) {
@@ -239,9 +258,9 @@ public class SaleService {
             if (payment.amount() == null || payment.amount().signum() <= 0) {
                 throw new BusinessRuleException("El monto de cada pago debe ser mayor a cero.");
             }
+            validateInstallments(payment);
             paymentsTotal = paymentsTotal.add(SaleMapper.normalizeMoney(payment.amount()));
         }
-        BigDecimal totalCharged = SaleMapper.normalizeMoney(request.totalCharged());
         BigDecimal normalizedPaymentsTotal = SaleMapper.normalizeMoney(paymentsTotal);
         if (normalizedPaymentsTotal.compareTo(totalCharged) != 0) {
             throw new BusinessRuleException("La suma de los pagos ("
@@ -249,6 +268,25 @@ public class SaleService {
                     + ") no coincide con el total cobrado ("
                     + totalCharged.toPlainString()
                     + ").");
+        }
+    }
+
+    private void validateInstallments(SalePaymentRequest payment) {
+        if (payment.paymentMethod() == PaymentMethod.CREDIT) {
+            if (payment.installments() == null) {
+                throw new BusinessRuleException(
+                        "Indicá las cuotas del pago con tarjeta de crédito (1 o 3)."
+                );
+            }
+            if (!ALLOWED_INSTALLMENTS.contains(payment.installments())) {
+                throw new BusinessRuleException("Las cuotas de la tarjeta de crédito deben ser 1 o 3.");
+            }
+            return;
+        }
+        if (payment.installments() != null) {
+            throw new BusinessRuleException(
+                    "Solo los pagos con tarjeta de crédito pueden tener cuotas."
+            );
         }
     }
 
@@ -537,6 +575,9 @@ public class SaleService {
 
     private String formatLiters(BigDecimal liters) {
         return liters.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private record CreditSurcharge(BigDecimal amount, BigDecimal totalCharged) {
     }
 
     private record ResolvedItem(SaleDetail detail, BigDecimal subtotal, PendingMovement movement) {

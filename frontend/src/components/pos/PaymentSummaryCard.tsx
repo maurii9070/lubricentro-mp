@@ -5,14 +5,16 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-import type { PaymentMethod } from '@/types/common';
+import type { Installments, PaymentMethod } from '@/types/common';
 import type { PosPayment } from '@/store/usePosStore';
 
 interface PaymentSummaryCardProps {
   subtotal: number;
-  totalCharged: number;
+  baseTotal: number;
+  surchargeAmount: number;
+  chargedTotal: number;
   isTotalOverridden: boolean;
-  onTotalChargedChange: (value: number) => void;
+  onBaseTotalChange: (value: number) => void;
   onResetTotal: () => void;
   payments: PosPayment[];
   onAddPayment: () => void;
@@ -34,6 +36,11 @@ const PAYMENT_METHOD_OPTIONS: { value: PaymentMethod; label: string }[] = [
   { value: 'QR', label: 'QR' },
 ];
 
+const INSTALLMENT_OPTIONS: { value: string; label: string }[] = [
+  { value: '1', label: '1 cuota' },
+  { value: '3', label: '3 cuotas' },
+];
+
 const currencyFormatter = new Intl.NumberFormat('es-AR', {
   style: 'currency',
   currency: 'ARS',
@@ -41,9 +48,11 @@ const currencyFormatter = new Intl.NumberFormat('es-AR', {
 
 export function PaymentSummaryCard({
   subtotal,
-  totalCharged,
+  baseTotal,
+  surchargeAmount,
+  chargedTotal,
   isTotalOverridden,
-  onTotalChargedChange,
+  onBaseTotalChange,
   onResetTotal,
   payments,
   onAddPayment,
@@ -61,7 +70,7 @@ export function PaymentSummaryCard({
     [payments]
   );
 
-  const difference = totalCharged - paymentsTotal;
+  const difference = chargedTotal - paymentsTotal;
   const isBalanced = Math.abs(difference) < 0.005;
 
   const canConfirm =
@@ -84,13 +93,13 @@ export function PaymentSummaryCard({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="total-charged-input">Total a cobrar (ARS)</Label>
+          <Label htmlFor="base-total-input">Total base (ARS)</Label>
           <div className="flex gap-2">
             <CurrencyInput
-              id="total-charged-input"
-              value={totalCharged}
-              onChange={onTotalChargedChange}
-              ariaLabel="Total a cobrar en pesos"
+              id="base-total-input"
+              value={baseTotal}
+              onChange={onBaseTotalChange}
+              ariaLabel="Total base en pesos"
               className="font-semibold"
             />
             {isTotalOverridden && (
@@ -105,6 +114,20 @@ export function PaymentSummaryCard({
             </p>
           )}
         </div>
+
+        {surchargeAmount > 0 && (
+          <div className="flex items-center justify-between text-sm text-amber-700 dark:text-amber-300">
+            <span>Recargo tarjeta crédito (20%)</span>
+            <span className="font-medium tabular-nums">
+              {currencyFormatter.format(surchargeAmount)}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between border-t pt-2 text-sm font-semibold">
+          <span>Total a cobrar</span>
+          <span className="tabular-nums">{currencyFormatter.format(chargedTotal)}</span>
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -117,7 +140,7 @@ export function PaymentSummaryCard({
 
         {payments.map((payment, index) => {
           const remainingForPayment = Math.max(
-            totalCharged - (paymentsTotal - payment.amount),
+            chargedTotal - (paymentsTotal - payment.amount),
             0
           );
           return (
@@ -154,6 +177,32 @@ export function PaymentSummaryCard({
                   </Button>
                 )}
               </div>
+
+              {payment.paymentMethod === 'CREDIT' && (
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs text-muted-foreground">Cuotas</Label>
+                  <Select
+                    value={String(payment.installments ?? 1)}
+                    onValueChange={(value) =>
+                      onUpdatePayment(index, {
+                        installments: Number(value) as Installments,
+                      })
+                    }
+                    items={INSTALLMENT_OPTIONS}
+                  >
+                    <SelectTrigger size="sm" className="h-7 w-28">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {INSTALLMENT_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               <div className="flex items-center gap-2">
                 <CurrencyInput

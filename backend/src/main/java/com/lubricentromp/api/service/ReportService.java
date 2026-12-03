@@ -2,6 +2,7 @@ package com.lubricentromp.api.service;
 
 import com.lubricentromp.api.dto.DailyClosingItemResponse;
 import com.lubricentromp.api.dto.DailyClosingOperationResponse;
+import com.lubricentromp.api.dto.DailyClosingPaymentResponse;
 import com.lubricentromp.api.dto.DailyClosingReportResponse;
 import com.lubricentromp.api.dto.DrumConsumptionResponse;
 import com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse;
@@ -107,6 +108,10 @@ public class ReportService {
                 .map(SaleMapper::normalizeMoney)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         totalAmount = SaleMapper.normalizeMoney(totalAmount);
+        BigDecimal surchargeTotal = SaleMapper.normalizeMoney(sales.stream()
+                .map(Sale::getSurchargeAmount)
+                .map(value -> value == null ? BigDecimal.ZERO : value)
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
 
         List<DrumConsumptionResponse> drumConsumption = new ArrayList<>();
         for (DrumConsumptionResponse consumption : stockMovementRepository.sumConsumedLitersBetween(
@@ -154,6 +159,7 @@ public class ReportService {
                 completedSalesCount,
                 completedServicesCount,
                 totalAmount,
+                surchargeTotal,
                 completePaymentMethods(totalsByMethod),
                 buildOperations(sales, details),
                 drumConsumption,
@@ -185,12 +191,13 @@ public class ReportService {
         List<DailyClosingOperationResponse> operations = new ArrayList<>();
         for (Sale sale : sales) {
             VehicleService vehicleService = servicesBySale.get(sale.getId());
-            List<PaymentMethodTotalResponse> payments = paymentsBySale
+            List<DailyClosingPaymentResponse> payments = paymentsBySale
                     .getOrDefault(sale.getId(), List.of())
                     .stream()
-                    .map(payment -> new PaymentMethodTotalResponse(
+                    .map(payment -> new DailyClosingPaymentResponse(
                             payment.getPaymentMethod(),
-                            SaleMapper.normalizeMoney(payment.getAmount())
+                            SaleMapper.normalizeMoney(payment.getAmount()),
+                            payment.getInstallments()
                     ))
                     .toList();
             List<DailyClosingItemResponse> items = detailsBySale

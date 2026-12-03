@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { OperationType, PaymentMethod, PriceType } from '@/types/common';
+import type { Installments, OperationType, PaymentMethod, PriceType } from '@/types/common';
 import type { VehicleResponse } from '@/types/vehicle';
 
 export interface PosCartItem {
@@ -21,6 +21,7 @@ export interface PosCartItem {
 export interface PosPayment {
   paymentMethod: PaymentMethod;
   amount: number;
+  installments: Installments | null;
 }
 
 interface PosState {
@@ -30,7 +31,7 @@ interface PosState {
   selectedVehicle: VehicleResponse | null;
   mileage: number | null;
   technicalNotes: string;
-  totalCharged: number;
+  baseTotal: number;
   isTotalOverridden: boolean;
   payments: PosPayment[];
 
@@ -44,14 +45,16 @@ interface PosState {
   clearVehicle: () => void;
   setMileage: (value: number | null) => void;
   setTechnicalNotes: (value: string) => void;
-  setTotalCharged: (value: number) => void;
-  resetTotalCharged: () => void;
+  setBaseTotal: (value: number) => void;
+  resetBaseTotal: () => void;
   addPayment: () => void;
   removePayment: (index: number) => void;
   updatePayment: (index: number, patch: Partial<PosPayment>) => void;
   completeBalance: (index: number) => void;
   resetPos: () => void;
 }
+
+const CREDIT_SURCHARGE_RATE = 0.2;
 
 function nowLocalDateTime(): string {
   const date = new Date();
@@ -68,8 +71,21 @@ function calculateSubtotal(items: PosCartItem[]): number {
   );
 }
 
-function normalizeMoney(value: number): number {
+export function normalizeMoney(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+export function hasCreditPayment(payments: PosPayment[]): boolean {
+  return payments.some((payment) => payment.paymentMethod === 'CREDIT');
+}
+
+export function calculateCreditSurcharge(baseTotal: number, payments: PosPayment[]): number {
+  if (!hasCreditPayment(payments)) return 0;
+  return normalizeMoney(baseTotal * CREDIT_SURCHARGE_RATE);
+}
+
+export function calculateChargedTotal(baseTotal: number, payments: PosPayment[]): number {
+  return normalizeMoney(baseTotal + calculateCreditSurcharge(baseTotal, payments));
 }
 
 export const usePosStore = create<PosState>((set, get) => ({
@@ -79,9 +95,9 @@ export const usePosStore = create<PosState>((set, get) => ({
   selectedVehicle: null,
   mileage: null,
   technicalNotes: '',
-  totalCharged: 0,
+  baseTotal: 0,
   isTotalOverridden: false,
-  payments: [{ paymentMethod: 'CASH', amount: 0 }],
+  payments: [{ paymentMethod: 'CASH', amount: 0, installments: null }],
 
   setOperationType: (value) =>
     set((state) => {
@@ -102,7 +118,7 @@ export const usePosStore = create<PosState>((set, get) => ({
       return {
         operationType: value,
         items,
-        totalCharged: state.isTotalOverridden ? state.totalCharged : subtotal,
+        baseTotal: state.isTotalOverridden ? state.baseTotal : subtotal,
       };
     }),
 
@@ -116,7 +132,7 @@ export const usePosStore = create<PosState>((set, get) => ({
       const subtotal = normalizeMoney(calculateSubtotal(items));
       return {
         items,
-        totalCharged: state.isTotalOverridden ? state.totalCharged : subtotal,
+        baseTotal: state.isTotalOverridden ? state.baseTotal : subtotal,
       };
     });
   },
@@ -127,7 +143,7 @@ export const usePosStore = create<PosState>((set, get) => ({
       const subtotal = normalizeMoney(calculateSubtotal(items));
       return {
         items,
-        totalCharged: state.isTotalOverridden ? state.totalCharged : subtotal,
+        baseTotal: state.isTotalOverridden ? state.baseTotal : subtotal,
       };
     });
   },
@@ -140,7 +156,7 @@ export const usePosStore = create<PosState>((set, get) => ({
       const subtotal = normalizeMoney(calculateSubtotal(items));
       return {
         items,
-        totalCharged: state.isTotalOverridden ? state.totalCharged : subtotal,
+        baseTotal: state.isTotalOverridden ? state.baseTotal : subtotal,
       };
     });
   },
@@ -153,7 +169,7 @@ export const usePosStore = create<PosState>((set, get) => ({
       const subtotal = normalizeMoney(calculateSubtotal(items));
       return {
         items,
-        totalCharged: state.isTotalOverridden ? state.totalCharged : subtotal,
+        baseTotal: state.isTotalOverridden ? state.baseTotal : subtotal,
       };
     });
   },
@@ -167,16 +183,19 @@ export const usePosStore = create<PosState>((set, get) => ({
 
   setTechnicalNotes: (value) => set({ technicalNotes: value }),
 
-  setTotalCharged: (value) => set({ totalCharged: value, isTotalOverridden: true }),
+  setBaseTotal: (value) => set({ baseTotal: value, isTotalOverridden: true }),
 
-  resetTotalCharged: () => {
+  resetBaseTotal: () => {
     const subtotal = normalizeMoney(calculateSubtotal(get().items));
-    set({ totalCharged: subtotal, isTotalOverridden: false });
+    set({ baseTotal: subtotal, isTotalOverridden: false });
   },
 
   addPayment: () =>
     set((state) => ({
-      payments: [...state.payments, { paymentMethod: 'CASH', amount: 0 }],
+      payments: [
+        ...state.payments,
+        { paymentMethod: 'CASH', amount: 0, installments: null },
+      ],
     })),
 
   removePayment: (index) =>
@@ -185,11 +204,33 @@ export const usePosStore = create<PosState>((set, get) => ({
     })),
 
   updatePayment: (index, patch) =>
-    set((state) => ({
-      payments: state.payments.map((payment, currentIndex) =>
-        currentIndex === index ? { ...payment, ...patch } : payment
-      ),
-    })),
+    set((state) => {
+      const payments = state.payments.map((payment, currentIndex) => {
+        if (currentIndex !== index) {
+          return payment;
+        }
+        const next = { ...payment, ...patch };
+        if (patch.paymentMethod !== undefined) {
+          next.installments = patch.paymentMethod === 'CREDIT' ? (patch.installments ?? 1) : null;
+        }
+        return next;
+      });
+
+      if (patch.paymentMethod === 'CREDIT') {
+        const otherTotal = payments.reduce(
+          (accumulator, payment, currentIndex) =>
+            currentIndex === index ? accumulator : accumulator + payment.amount,
+          0
+        );
+        const chargedTotal = calculateChargedTotal(state.baseTotal, payments);
+        payments[index] = {
+          ...payments[index],
+          amount: Math.max(normalizeMoney(chargedTotal - otherTotal), 0),
+        };
+      }
+
+      return { payments };
+    }),
 
   completeBalance: (index) => {
     set((state) => {
@@ -198,7 +239,8 @@ export const usePosStore = create<PosState>((set, get) => ({
           currentIndex === index ? accumulator : accumulator + payment.amount,
         0
       );
-      const remaining = normalizeMoney(state.totalCharged - otherTotal);
+      const chargedTotal = calculateChargedTotal(state.baseTotal, state.payments);
+      const remaining = normalizeMoney(chargedTotal - otherTotal);
       const payments = state.payments.map((payment, currentIndex) =>
         currentIndex === index ? { ...payment, amount: Math.max(remaining, 0) } : payment
       );
@@ -214,8 +256,8 @@ export const usePosStore = create<PosState>((set, get) => ({
       selectedVehicle: null,
       mileage: null,
       technicalNotes: '',
-      totalCharged: 0,
+      baseTotal: 0,
       isTotalOverridden: false,
-      payments: [{ paymentMethod: 'CASH', amount: 0 }],
+      payments: [{ paymentMethod: 'CASH', amount: 0, installments: null }],
     }),
 }));

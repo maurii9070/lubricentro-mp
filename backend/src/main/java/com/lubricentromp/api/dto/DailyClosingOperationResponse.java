@@ -17,6 +17,6 @@ public record DailyClosingOperationResponse(
         Integer mileage,
         BigDecimal totalCharged,
         List<DailyClosingItemResponse> items,
-        List<PaymentMethodTotalResponse> payments
+        List<DailyClosingPaymentResponse> payments
 ) {
 }

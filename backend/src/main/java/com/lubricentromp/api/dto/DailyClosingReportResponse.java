@@ -12,6 +12,7 @@ public record DailyClosingReportResponse(
         long completedSalesCount,
         long completedServicesCount,
         BigDecimal totalAmount,
+        BigDecimal surchargeTotal,
         List<PaymentMethodTotalResponse> paymentsByMethod,
         List<DailyClosingOperationResponse> operations,
         List<DrumConsumptionResponse> drumConsumption,
