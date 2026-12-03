@@ -1,0 +1,39 @@
+# Perfil de producción para Render + Neon.
+# Se activa con SPRING_PROFILES_ACTIVE=prod.
+#
+# DB_URL debe ser una URL JDBC de Neon, por ejemplo:
+#   jdbc:postgresql://<host>/<database>?sslmode=require
+# No uses el formato postgresql://... que entrega Neon tal cual: hay que anteponer jdbc:.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:5}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT:30000}
+      initialization-fail-timeout: ${DB_INITIALIZATION_FAIL_TIMEOUT:30000}
+      idle-timeout: ${DB_IDLE_TIMEOUT:300000}
+      max-lifetime: ${DB_MAX_LIFETIME:600000}
+      validation-timeout: 5000
+      # No se configura keepalive a propósito: puede mantener despierto el compute de Neon
+      # y consumir horas del plan free. El cron de /actuator/health decide cuándo despertarlo.
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    connect-retries: 10
+
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+management:
+  health:
+    db:
+      enabled: true
+
+server:
+  forward-headers-strategy: framework
+  shutdown: graceful
