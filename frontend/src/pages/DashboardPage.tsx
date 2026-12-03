@@ -49,14 +49,12 @@ export function DashboardPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [drumsData, productsData, lowStockData, reportData] = await Promise.all([
+      const [drumsData, lowStockData, reportData] = await Promise.all([
         listOpenOilDrums(),
-        listProducts(),
         listLowStockProducts(),
         getDailyClosingReport(todayIso()),
       ]);
       setDrums(drumsData);
-      setProducts(productsData);
       setLowStock(lowStockData);
       setReport(reportData);
     } catch (error) {
@@ -70,10 +68,25 @@ export function DashboardPage() {
     void loadData();
   }, []);
 
+  async function openDrumDialog() {
+    if (products.length === 0) {
+      try {
+        setProducts(await listProducts());
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : 'No se pudieron cargar los productos.'
+        );
+        return;
+      }
+    }
+    setDrumDialogOpen(true);
+  }
+
   async function handleOpenOilDrum(request: OpenOilDrumRequest) {
     try {
       await openOilDrum(request);
       toast.success('Tambor abierto correctamente.');
+      setProducts([]);
       await loadData();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo abrir el tambor.');
@@ -213,7 +226,7 @@ export function DashboardPage() {
               Control visual del nivel disponible de cada tambor.
             </p>
           </div>
-          <Button onClick={() => setDrumDialogOpen(true)}>Abrir Tambor Nuevo</Button>
+          <Button onClick={() => void openDrumDialog()}>Abrir Tambor Nuevo</Button>
         </div>
 
         {drums.length === 0 ? (
@@ -222,7 +235,7 @@ export function DashboardPage() {
               <p className="text-sm text-muted-foreground">
                 No hay tambores de aceite abiertos en este momento.
               </p>
-              <Button onClick={() => setDrumDialogOpen(true)}>Abrir un tambor</Button>
+              <Button onClick={() => void openDrumDialog()}>Abrir un tambor</Button>
             </CardContent>
           </Card>
         ) : (

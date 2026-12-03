@@ -644,10 +644,10 @@ class SaleServiceTest {
         when(vehicleRepository.existsById(5L)).thenReturn(true);
         when(vehicleServiceRepository.findHistoryByVehicleId(5L))
                 .thenReturn(List.of(firstService, secondService));
-        when(saleDetailRepository.findBySaleIdOrderByIdAsc(100L)).thenReturn(List.of());
-        when(salePaymentRepository.findBySaleIdOrderByIdAsc(100L)).thenReturn(List.of());
-        when(saleDetailRepository.findBySaleIdOrderByIdAsc(99L)).thenReturn(List.of());
-        when(salePaymentRepository.findBySaleIdOrderByIdAsc(99L)).thenReturn(List.of());
+        when(saleDetailRepository.findBySaleIdInWithProductAndCategory(List.of(100L, 99L)))
+                .thenReturn(List.of());
+        when(salePaymentRepository.findBySaleIdInOrderBySaleIdAsc(List.of(100L, 99L)))
+                .thenReturn(List.of());
 
         List<SaleResponse> history = saleService.getServiceHistoryByVehicleId(5L);
 

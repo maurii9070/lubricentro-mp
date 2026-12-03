@@ -29,3 +29,6 @@ lubricentro:
 
 server:
   port: ${PORT:8080}
+  compression:
+    enabled: true
+    min-response-size: 1024

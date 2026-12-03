@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { TablePagination } from '@/components/ui/table-pagination';
 
 import { InventoryTable } from '@/components/inventory/InventoryTable';
 import { ProductFormDialog } from '@/components/inventory/ProductFormDialog';
@@ -15,6 +16,7 @@ import { StockMovementsSheet } from '@/components/inventory/StockMovementsSheet'
 import { listProducts } from '@/api/productApi';
 import { listCategories } from '@/api/categoryApi';
 import { isLooseOilCategory } from '@/constants/categories';
+import { usePagination } from '@/lib/usePagination';
 import { toast } from 'sonner';
 
 import type { CategoryResponse, ProductResponse } from '@/types/product';
@@ -108,6 +110,9 @@ export function InventoryPage() {
     });
   }, [products, searchTerm, categoryId, brandFilter, lowStockOnly]);
 
+  const { page, pageSize, totalItems, pageItems, setPage, setPageSize } =
+    usePagination(filteredProducts);
+
   function handleNewProduct() {
     setEditingProduct(null);
     setFormOpen(true);
@@ -169,7 +174,10 @@ export function InventoryPage() {
           <Input
             id="inventory-search"
             value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
+            onChange={(event) => {
+              setSearchTerm(event.target.value);
+              setPage(1);
+            }}
             placeholder="Buscar por código o nombre (ej. fap9013, selenia)"
             className="h-9"
           />
@@ -178,7 +186,10 @@ export function InventoryPage() {
         <div className="md:w-64">
           <Select
             value={categoryId === null ? 'all' : String(categoryId)}
-            onValueChange={(value) => setCategoryId(value === 'all' ? null : Number(value))}
+            onValueChange={(value) => {
+              setCategoryId(value === 'all' ? null : Number(value));
+              setPage(1);
+            }}
             items={[
               { value: 'all', label: 'Todas las categorías' },
               ...categories.map((category) => ({ value: String(category.id), label: category.name })),
@@ -201,7 +212,10 @@ export function InventoryPage() {
         <div className="md:w-56">
           <Select
             value={brandFilter}
-            onValueChange={(value) => setBrandFilter(value ?? 'all')}
+            onValueChange={(value) => {
+              setBrandFilter(value ?? 'all');
+              setPage(1);
+            }}
             items={[
               { value: 'all', label: 'Todas las marcas' },
               ...brands.map((brand) => ({ value: brand, label: brand })),
@@ -222,7 +236,13 @@ export function InventoryPage() {
         </div>
 
         <label className="flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap text-sm">
-          <Switch checked={lowStockOnly} onCheckedChange={setLowStockOnly} />
+          <Switch
+            checked={lowStockOnly}
+            onCheckedChange={(checked) => {
+              setLowStockOnly(checked);
+              setPage(1);
+            }}
+          />
           Solo stock bajo o agotado
         </label>
       </div>
@@ -230,14 +250,23 @@ export function InventoryPage() {
       {loading ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Cargando inventario...</p>
       ) : (
-        <InventoryTable
-          products={filteredProducts}
-          onPurchase={handlePurchase}
-          onTransfer={handleTransfer}
-          onAdjust={handleAdjust}
-          onEdit={handleEdit}
-          onHistory={handleHistory}
-        />
+        <div className="space-y-3">
+          <InventoryTable
+            products={pageItems}
+            onPurchase={handlePurchase}
+            onTransfer={handleTransfer}
+            onAdjust={handleAdjust}
+            onEdit={handleEdit}
+            onHistory={handleHistory}
+          />
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+        </div>
       )}
 
       <ProductFormDialog

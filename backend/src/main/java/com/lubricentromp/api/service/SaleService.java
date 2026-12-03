@@ -35,7 +35,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -186,13 +188,30 @@ public class SaleService {
         if (!vehicleRepository.existsById(vehicleId)) {
             throw new ResourceNotFoundException("No existe el vehículo con id " + vehicleId + ".");
         }
-        return vehicleServiceRepository.findHistoryByVehicleId(vehicleId)
+        List<VehicleService> vehicleServices = vehicleServiceRepository.findHistoryByVehicleId(vehicleId);
+        if (vehicleServices.isEmpty()) {
+            return List.of();
+        }
+        List<Long> saleIds = vehicleServices.stream()
+                .map(vehicleService -> vehicleService.getSale().getId())
+                .toList();
+        Map<Long, List<SaleDetail>> detailsBySale = saleDetailRepository
+                .findBySaleIdInWithProductAndCategory(saleIds)
                 .stream()
+                .collect(Collectors.groupingBy(detail -> detail.getSale().getId()));
+        Map<Long, List<SalePayment>> paymentsBySale = salePaymentRepository
+                .findBySaleIdInOrderBySaleIdAsc(saleIds)
+                .stream()
+                .collect(Collectors.groupingBy(payment -> payment.getSale().getId()));
+        return vehicleServices.stream()
                 .map(vehicleService -> {
-                    Sale sale = vehicleService.getSale();
-                    List<SaleDetail> details = saleDetailRepository.findBySaleIdOrderByIdAsc(sale.getId());
-                    List<SalePayment> payments = salePaymentRepository.findBySaleIdOrderByIdAsc(sale.getId());
-                    return saleMapper.toResponse(sale, vehicleService, details, payments);
+                    Long saleId = vehicleService.getSale().getId();
+                    return saleMapper.toResponse(
+                            vehicleService.getSale(),
+                            vehicleService,
+                            detailsBySale.getOrDefault(saleId, List.of()),
+                            paymentsBySale.getOrDefault(saleId, List.of())
+                    );
                 })
                 .toList();
     }
