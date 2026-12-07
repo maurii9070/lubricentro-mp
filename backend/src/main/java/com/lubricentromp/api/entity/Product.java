@@ -58,4 +58,7 @@ public class Product {
 
     @Column(name = "active", nullable = false)
     private boolean active = true;
+
+    @Column(name = "sort_order")
+    private Integer sortOrder;
 }

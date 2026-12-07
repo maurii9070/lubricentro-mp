@@ -11,8 +11,12 @@ import com.lubricentromp.api.mapper.ProductMapper;
 import com.lubricentromp.api.repository.CategoryRepository;
 import com.lubricentromp.api.repository.ProductRepository;
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +25,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProductService {
 
     private static final String DRUM_CATEGORY_NAME = "Aceite Tambor";
+
+    private static final Set<String> SHELF_ORDERED_CATEGORY_NAMES = Set.of(
+            "Filtro de Aire",
+            "Filtro de Aceite",
+            "Filtro de Combustible",
+            "Filtro de Habitáculo",
+            "Lámparas",
+            "Kits de Filtros"
+    );
+
+    private static final int SORT_ORDER_STEP = 10;
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
@@ -40,7 +55,7 @@ public class ProductService {
     }
 
     public List<ProductResponse> listActive() {
-        return productRepository.findByActiveTrueOrderByNameAsc()
+        return productRepository.findActiveOrdered()
                 .stream()
                 .map(productMapper::toResponse)
                 .toList();
@@ -53,7 +68,7 @@ public class ProductService {
     public List<ProductResponse> search(String term) {
         String normalizedTerm = normalizeSearchTerm(term);
         List<Product> products = normalizedTerm.isEmpty()
-                ? productRepository.findByActiveTrueOrderByNameAsc()
+                ? productRepository.findActiveOrdered()
                 : productRepository.searchActiveByTerm(normalizedTerm);
         return products.stream().map(productMapper::toResponse).toList();
     }
@@ -72,6 +87,7 @@ public class ProductService {
         String code = ProductMapper.normalizeCode(request.code());
         validateCodeAvailable(code, null);
         Product product = productMapper.toEntity(request, category);
+        applyShelfOrder(product, category);
         return productMapper.toResponse(productRepository.save(product));
     }
 
@@ -83,7 +99,41 @@ public class ProductService {
         String code = ProductMapper.normalizeCode(request.code());
         validateCodeAvailable(code, id);
         productMapper.updateEntity(product, request, category);
+        applyShelfOrder(product, category);
         return productMapper.toResponse(productRepository.save(product));
+    }
+
+    @Transactional
+    public void reorder(List<Long> orderedIds) {
+        if (orderedIds == null || orderedIds.isEmpty()) {
+            throw new BusinessRuleException("El orden de los productos es obligatorio.");
+        }
+        if (new HashSet<>(orderedIds).size() != orderedIds.size()) {
+            throw new BusinessRuleException("El orden de los productos contiene elementos repetidos.");
+        }
+
+        List<Product> products = productRepository.findAllByIdWithCategory(orderedIds);
+        if (products.size() != orderedIds.size()) {
+            throw new ResourceNotFoundException("Alguno de los productos enviados no existe.");
+        }
+
+        Map<Long, Product> productsById = products.stream()
+                .collect(Collectors.toMap(Product::getId, product -> product));
+
+        int position = SORT_ORDER_STEP;
+        for (Long id : orderedIds) {
+            Product product = productsById.get(id);
+            if (!isShelfOrderedCategory(product.getCategory().getName())) {
+                throw new BusinessRuleException(
+                        "El producto '" + product.getName()
+                                + "' no pertenece a filtros, lámparas ni kits."
+                );
+            }
+            product.setSortOrder(position);
+            position += SORT_ORDER_STEP;
+        }
+
+        productRepository.saveAll(products);
     }
 
     @Transactional
@@ -167,6 +217,20 @@ public class ProductService {
     private Product findProduct(Long id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el producto con id " + id + "."));
+    }
+
+    private void applyShelfOrder(Product product, Category category) {
+        if (!isShelfOrderedCategory(category.getName())) {
+            product.setSortOrder(null);
+            return;
+        }
+        if (product.getSortOrder() == null) {
+            product.setSortOrder(productRepository.findMaxSortOrder() + SORT_ORDER_STEP);
+        }
+    }
+
+    private boolean isShelfOrderedCategory(String categoryName) {
+        return SHELF_ORDERED_CATEGORY_NAMES.contains(categoryName);
     }
 
     private Category findActiveCategory(Long categoryId) {

@@ -12,6 +12,8 @@ import { PurchaseEntryDialog } from '@/components/inventory/PurchaseEntryDialog'
 import { TransferStockDialog } from '@/components/inventory/TransferStockDialog';
 import { ManualAdjustmentDialog } from '@/components/inventory/ManualAdjustmentDialog';
 import { StockMovementsSheet } from '@/components/inventory/StockMovementsSheet';
+import { ReorderProductsDialog } from '@/components/inventory/ReorderProductsDialog';
+import { ArrowUpDown } from 'lucide-react';
 
 import { listProducts } from '@/api/productApi';
 import { listCategories } from '@/api/categoryApi';
@@ -33,6 +35,7 @@ export function InventoryPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductResponse | null>(null);
+  const [reorderOpen, setReorderOpen] = useState(false);
 
   const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
@@ -147,14 +150,8 @@ export function InventoryPage() {
     await loadProducts();
   }
 
-  function handleSaved(saved: ProductResponse) {
-    setProducts((prev) => {
-      const exists = prev.some((p) => p.id === saved.id);
-      if (exists) {
-        return prev.map((p) => (p.id === saved.id ? saved : p));
-      }
-      return [saved, ...prev];
-    });
+  async function handleSaved() {
+    await loadProducts();
   }
 
   return (
@@ -166,7 +163,13 @@ export function InventoryPage() {
             Gestión de productos, stock y movimientos.
           </p>
         </div>
-        <Button onClick={handleNewProduct}>+ Nuevo Producto</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setReorderOpen(true)}>
+            <ArrowUpDown className="size-4" />
+            Ordenar
+          </Button>
+          <Button onClick={handleNewProduct}>+ Nuevo Producto</Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:items-center">
@@ -302,6 +305,13 @@ export function InventoryPage() {
         open={historyOpen}
         onOpenChange={setHistoryOpen}
         product={selectedProduct}
+      />
+
+      <ReorderProductsDialog
+        open={reorderOpen}
+        onOpenChange={setReorderOpen}
+        products={products}
+        onSaved={loadProducts}
       />
     </div>
   );
