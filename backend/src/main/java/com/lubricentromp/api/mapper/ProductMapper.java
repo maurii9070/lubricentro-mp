@@ -39,7 +39,8 @@ public class ProductMapper {
                 product.getMinStock(),
                 product.getListPrice(),
                 product.getServicePrice(),
-                product.isActive()
+                product.isActive(),
+                product.getSortOrder()
         );
     }
 

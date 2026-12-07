@@ -270,12 +270,12 @@ class ProductServiceTest {
     void searchShouldReturnActiveProductsWhenTermIsBlank() {
         Category category = category(1L, "Filtros", true);
         Product product = product(10L, "Filtro", "F-1", category, 1, 2, 1, true);
-        when(productRepository.findByActiveTrueOrderByNameAsc()).thenReturn(List.of(product));
+        when(productRepository.findActiveOrdered()).thenReturn(List.of(product));
 
         List<ProductResponse> responses = productService.search("   ");
 
         assertEquals(1, responses.size());
-        verify(productRepository).findByActiveTrueOrderByNameAsc();
+        verify(productRepository).findActiveOrdered();
         verify(productRepository, never()).searchActiveByTerm(anyString());
     }
 
@@ -450,6 +450,72 @@ class ProductServiceTest {
                 ResourceNotFoundException.class,
                 () -> productService.transferStock(99L, 1, StockLocation.WAREHOUSE)
         );
+    }
+
+    @Test
+    void createShouldAssignShelfOrderForShelfCategory() {
+        Category category = category(1L, "Filtro de Aire", true);
+        ProductRequest request = request(1L, "JFA-9999", "JFA-9999", null, true, 1, "100.00");
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(productRepository.findMaxSortOrder()).thenReturn(200);
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProductResponse response = productService.create(request);
+
+        assertEquals(210, response.sortOrder());
+    }
+
+    @Test
+    void createShouldLeaveSortOrderNullForOtherCategories() {
+        Category category = category(1L, "Aceite Envasado", true);
+        ProductRequest request = request(1L, null, "Aceite 5W30", null, true, 1, "100.00");
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProductResponse response = productService.create(request);
+
+        assertNull(response.sortOrder());
+        verify(productRepository, never()).findMaxSortOrder();
+    }
+
+    @Test
+    void reorderShouldAssignSequentialPositions() {
+        Category category = category(1L, "Filtro de Aire", true);
+        Product first = product(1L, "JFA-0131", "JFA-0131", category, 1, 0, 1, true);
+        Product second = product(2L, "JFA-0134", "JFA-0134", category, 1, 0, 1, true);
+        when(productRepository.findAllByIdWithCategory(List.of(2L, 1L)))
+                .thenReturn(List.of(first, second));
+
+        productService.reorder(List.of(2L, 1L));
+
+        assertEquals(10, second.getSortOrder());
+        assertEquals(20, first.getSortOrder());
+        verify(productRepository).saveAll(List.of(first, second));
+    }
+
+    @Test
+    void reorderShouldRejectProductsOutsideShelfCategories() {
+        Category category = category(1L, "Aceite Envasado", true);
+        Product product = product(1L, "Aceite 5W30", null, category, 1, 0, 1, true);
+        when(productRepository.findAllByIdWithCategory(List.of(1L))).thenReturn(List.of(product));
+
+        BusinessRuleException exception = assertThrows(
+                BusinessRuleException.class,
+                () -> productService.reorder(List.of(1L))
+        );
+
+        assertTrue(exception.getMessage().contains("filtros, lámparas ni kits"));
+        verify(productRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void reorderShouldRejectDuplicatedIds() {
+        assertThrows(
+                BusinessRuleException.class,
+                () -> productService.reorder(List.of(1L, 1L))
+        );
+
+        verify(productRepository, never()).findAllByIdWithCategory(any());
     }
 
     private ProductRequest request(

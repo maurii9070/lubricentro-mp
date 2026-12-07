@@ -2,6 +2,7 @@ package com.lubricentromp.api.controller;
 
 import com.lubricentromp.api.dto.ProductRequest;
 import com.lubricentromp.api.dto.ProductResponse;
+import com.lubricentromp.api.dto.ReorderRequest;
 import com.lubricentromp.api.dto.StockTransferRequest;
 import com.lubricentromp.api.service.ProductService;
 import jakarta.validation.Valid;
@@ -63,6 +64,12 @@ public class ProductController {
             @Valid @RequestBody ProductRequest request
     ) {
         return productService.update(id, request);
+    }
+
+    @PutMapping("/reorder")
+    public ResponseEntity<Void> reorder(@Valid @RequestBody ReorderRequest request) {
+        productService.reorder(request.orderedIds());
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")

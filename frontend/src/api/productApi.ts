@@ -56,3 +56,7 @@ export async function transferStock(
   );
   return data;
 }
+
+export async function reorderProducts(orderedIds: number[]): Promise<void> {
+  await apiClient.put('/products/reorder', { orderedIds });
+}

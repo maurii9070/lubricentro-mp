@@ -49,3 +49,28 @@ El Excel no se versiona porque contiene datos personales de clientes.
 - Los precios en blanco conservan el precio actual.
 - `CLIENTES 2026` solo agrega services posteriores al último importado.
   Las filas sin patente se omiten y se informan por consola.
+
+## `generate_shelf_order.py`
+
+Genera la migración del orden físico de estantes (`sort_order`) a partir del
+orden de las filas de la hoja `STOCK MP`.
+
+Solo ordena los productos de la primera hoja: filtros, lámparas y kits. El
+resto de las categorías queda con `sort_order` en `NULL` y se sigue ordenando
+por nombre. No modifica migraciones existentes.
+
+### Uso
+
+Desde la raíz del repositorio, con el mismo entorno virtual:
+
+```bash
+.venv/bin/python scripts/generate_shelf_order.py "STOCK MP ESCRITORIO actualiz.xlsx"
+```
+
+Genera:
+
+- `backend/src/main/resources/db/migration/V19__add_product_shelf_order.sql`
+
+La migración es la única fuente del orden: el redeploy no depende del Excel.
+Si cambia el orden de los estantes, se puede reordenar desde la aplicación
+(botón "Ordenar" en Inventario) sin volver a generar la migración.

@@ -14,6 +14,7 @@ export interface ProductResponse {
   listPrice: number;
   servicePrice: number | null;
   active: boolean;
+  sortOrder: number | null;
 }
 
 export interface CategoryResponse {

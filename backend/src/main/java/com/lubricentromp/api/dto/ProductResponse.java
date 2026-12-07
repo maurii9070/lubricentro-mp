@@ -15,6 +15,7 @@ public record ProductResponse(
         int minStock,
         BigDecimal listPrice,
         BigDecimal servicePrice,
-        boolean active
+        boolean active,
+        Integer sortOrder
 ) {
 }
