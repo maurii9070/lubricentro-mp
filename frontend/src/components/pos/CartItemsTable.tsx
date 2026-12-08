@@ -32,11 +32,11 @@ export function CartItemsTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Ítem</TableHead>
-          <TableHead className="w-24 text-right">Cantidad</TableHead>
-          <TableHead className="w-36 text-right">Precio unit. (ARS)</TableHead>
-          <TableHead className="w-32 text-right">Subtotal</TableHead>
-          <TableHead className="w-12" />
+          <TableHead className="min-w-40">Ítem</TableHead>
+          <TableHead className="w-24 min-w-24 text-right">Cantidad</TableHead>
+          <TableHead className="w-36 min-w-36 text-right">Precio unit. (ARS)</TableHead>
+          <TableHead className="w-28 min-w-28 text-right">Subtotal</TableHead>
+          <TableHead className="w-10" />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -77,7 +77,7 @@ export function CartItemsTable({
                   value={item.unitPrice}
                   onChange={(value) => onUpdateUnitPrice(item.key, value)}
                   ariaLabel={`Precio unitario de ${item.description}`}
-                  className="h-7"
+                  className="ml-auto h-7 w-36"
                 />
               </TableCell>
               <TableCell className="text-right tabular-nums">

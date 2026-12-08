@@ -203,7 +203,7 @@ export function PosPage() {
         </p>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-lg border bg-background p-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col flex-wrap gap-4 rounded-lg border bg-background p-4 md:flex-row md:items-center md:justify-between">
         <Tabs value={operationType} onValueChange={(value) => setOperationType(value as 'QUICK_SALE' | 'SERVICE')}>
           <TabsList>
             <TabsTrigger value="QUICK_SALE">Venta Rápida</TabsTrigger>
@@ -211,9 +211,9 @@ export function PosPage() {
           </TabsList>
         </Tabs>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col flex-wrap gap-2 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Fecha y hora</span>
+            <span className="whitespace-nowrap text-sm text-muted-foreground">Fecha y hora</span>
             <input
               type="datetime-local"
               value={operationDate}
