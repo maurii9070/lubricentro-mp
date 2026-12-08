@@ -11,6 +11,7 @@ import com.lubricentromp.api.mapper.ProductMapper;
 import com.lubricentromp.api.repository.CategoryRepository;
 import com.lubricentromp.api.repository.ProductRepository;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -66,10 +67,20 @@ public class ProductService {
     }
 
     public List<ProductResponse> search(String term) {
-        String normalizedTerm = normalizeSearchTerm(term);
-        List<Product> products = normalizedTerm.isEmpty()
-                ? productRepository.findActiveOrdered()
-                : productRepository.searchActiveByTerm(normalizedTerm);
+        List<String> tokens = tokenizeSearchTerm(term);
+        if (tokens.isEmpty()) {
+            return productRepository.findActiveOrdered()
+                    .stream()
+                    .map(productMapper::toResponse)
+                    .toList();
+        }
+        List<Product> products = productRepository.searchActiveByTerm(tokens.getFirst());
+        if (tokens.size() > 1) {
+            List<String> remainingTokens = tokens.subList(1, tokens.size());
+            products = products.stream()
+                    .filter(product -> matchesAllTokens(product, remainingTokens))
+                    .toList();
+        }
         return products.stream().map(productMapper::toResponse).toList();
     }
 
@@ -269,11 +280,32 @@ public class ProductService {
         }
     }
 
-    private String normalizeSearchTerm(String term) {
-        if (term == null) {
+    private List<String> tokenizeSearchTerm(String term) {
+        if (term == null || term.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(term.trim().split("\\s+"))
+                .map(this::normalizeSearchToken)
+                .filter(token -> !token.isEmpty())
+                .toList();
+    }
+
+    private boolean matchesAllTokens(Product product, List<String> tokens) {
+        String normalizedName = normalizeSearchToken(product.getName());
+        String normalizedCode = normalizeSearchToken(product.getCode());
+        String normalizedBrand = normalizeSearchToken(product.getBrand());
+        return tokens.stream().allMatch(token ->
+                normalizedName.contains(token)
+                        || normalizedCode.contains(token)
+                        || normalizedBrand.contains(token)
+        );
+    }
+
+    private String normalizeSearchToken(String value) {
+        if (value == null) {
             return "";
         }
-        return term.trim()
+        return value.trim()
                 .replace("-", "")
                 .replace(" ", "")
                 .toLowerCase(Locale.ROOT);
