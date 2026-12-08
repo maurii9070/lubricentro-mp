@@ -81,37 +81,39 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
             </div>
           )}
 
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Ítem</TableHead>
-                <TableHead className="text-right">Cant.</TableHead>
-                <TableHead className="text-right">P. Unit.</TableHead>
-                <TableHead className="text-right">Subtotal</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sale.items.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span>{item.description}</span>
-                      {item.priceType === 'SERVICE' && (
-                        <span className="text-xs text-muted-foreground">Tarifa service</span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {currencyFormatter.format(item.unitPrice)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {currencyFormatter.format(item.subtotal)}
-                  </TableCell>
+          <div className="max-h-80 overflow-y-auto rounded-md border print:max-h-none print:overflow-visible">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Ítem</TableHead>
+                  <TableHead className="text-right">Cant.</TableHead>
+                  <TableHead className="text-right">P. Unit.</TableHead>
+                  <TableHead className="text-right">Subtotal</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {sale.items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span>{item.description}</span>
+                        {item.priceType === 'SERVICE' && (
+                          <span className="text-xs text-muted-foreground">Tarifa service</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {currencyFormatter.format(item.unitPrice)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {currencyFormatter.format(item.subtotal)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
 
           <div className="space-y-1 border-t pt-2">
             <div className="flex items-center justify-between text-sm">

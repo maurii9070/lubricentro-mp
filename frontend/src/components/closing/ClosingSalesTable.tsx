@@ -35,10 +35,10 @@ export function ClosingSalesTable({ operations, onCancel }: ClosingSalesTablePro
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-36">Fecha</TableHead>
-            <TableHead>Venta</TableHead>
-            <TableHead className="w-28 text-right">Importe</TableHead>
-            <TableHead className="w-36">Tipo de pago</TableHead>
+            <TableHead className="min-w-32">Fecha</TableHead>
+            <TableHead className="min-w-48">Venta</TableHead>
+            <TableHead className="min-w-28 text-right">Importe</TableHead>
+            <TableHead className="min-w-36">Tipo de pago</TableHead>
             <TableHead className="w-10 print:hidden" />
           </TableRow>
         </TableHeader>
@@ -52,16 +52,16 @@ export function ClosingSalesTable({ operations, onCancel }: ClosingSalesTablePro
           ) : (
             operations.map((operation) => (
               <TableRow key={operation.saleId} className="print:break-inside-avoid">
-                <TableCell className="whitespace-nowrap text-xs align-top">
+                <TableCell className="whitespace-nowrap align-top text-xs text-muted-foreground">
                   {formatDateTime(operation.operationDate)}
                 </TableCell>
-                <TableCell className="max-w-md whitespace-normal break-words text-xs align-top">
+                <TableCell className="max-w-md whitespace-normal break-words align-top text-sm">
                   {describeOperationSale(operation)}
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-right text-xs align-top tabular-nums">
+                <TableCell className="whitespace-nowrap text-right align-top text-sm font-medium tabular-nums">
                   {formatCurrency(operation.totalCharged)}
                 </TableCell>
-                <TableCell className="whitespace-normal break-words text-xs align-top">
+                <TableCell className="whitespace-normal break-words align-top text-xs text-muted-foreground">
                   {describeOperationPayments(operation)}
                 </TableCell>
                 <TableCell className="align-top print:hidden">
