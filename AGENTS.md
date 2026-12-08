@@ -54,4 +54,5 @@ Configuración por variables de entorno: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SH
   npm run preview
   ```
 - Misma regla de idioma: código, archivos, carpetas, variables, interfaces, stores y rutas en inglés; toda la UI visible, menús, mensajes de error y documentación en español.
+- **Tailwind CSS**: usar únicamente clases estándar de la escala de Tailwind (ej. `max-h-dvh`, `max-h-80`, `min-w-20`), evitando valores arbitrarios con corchetes (`[...]`) para mantener compatibilidad limpia con el linter y Tailwind IntelliSense.
 - Infraestructura de contenedores con Podman (`podman compose`, `podman ps`, `podman exec`).
