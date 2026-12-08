@@ -94,7 +94,7 @@ export function ProductSearchBox({
           <PopoverTrigger
             render={
               <Button variant="outline" className="flex-1 justify-start text-muted-foreground">
-                Buscar producto por código o nombre...
+                Buscar producto por código, nombre o marca...
               </Button>
             }
           />

@@ -32,6 +32,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
               AND (
                 LOWER(REPLACE(REPLACE(p.name, '-', ''), ' ', '')) LIKE LOWER(CONCAT('%', :term, '%'))
                 OR LOWER(REPLACE(REPLACE(COALESCE(p.code, ''), '-', ''), ' ', '')) LIKE LOWER(CONCAT('%', :term, '%'))
+                OR LOWER(REPLACE(REPLACE(COALESCE(p.brand, ''), '-', ''), ' ', '')) LIKE LOWER(CONCAT('%', :term, '%'))
               )
             ORDER BY CASE WHEN p.sortOrder IS NULL THEN 1 ELSE 0 END ASC,
                      p.sortOrder ASC,

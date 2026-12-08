@@ -292,6 +292,48 @@ class ProductServiceTest {
     }
 
     @Test
+    void searchShouldFilterByBrandAndNameCombined() {
+        Category category = category(1L, "Aceite Envasado", true);
+        Product matching = product(10L, "FS 5W40 4L", null, category, 1, 0, 1, true);
+        matching.setBrand("YPF");
+        Product other = product(11L, "TS 10W40 1L", null, category, 1, 0, 1, true);
+        other.setBrand("YPF");
+        when(productRepository.searchActiveByTerm("ypf")).thenReturn(List.of(matching, other));
+
+        List<ProductResponse> responses = productService.search("ypf 5w40");
+
+        assertEquals(1, responses.size());
+        assertEquals(10L, responses.getFirst().id());
+        verify(productRepository).searchActiveByTerm("ypf");
+    }
+
+    @Test
+    void searchShouldNormalizeMultipleTokensWithHyphens() {
+        Category category = category(1L, "Filtro de Aire", true);
+        Product matching = product(10L, "Filtro de Aire", "FAP-9013", category, 1, 0, 1, true);
+        matching.setBrand("WEGA");
+        when(productRepository.searchActiveByTerm("wega")).thenReturn(List.of(matching));
+
+        List<ProductResponse> responses = productService.search("wega fap-9013");
+
+        assertEquals(1, responses.size());
+        verify(productRepository).searchActiveByTerm("wega");
+    }
+
+    @Test
+    void searchShouldReturnActiveProductsWhenTermHasOnlyHyphensAndSpaces() {
+        Category category = category(1L, "Filtros", true);
+        Product product = product(10L, "Filtro", "F-1", category, 1, 2, 1, true);
+        when(productRepository.findActiveOrdered()).thenReturn(List.of(product));
+
+        List<ProductResponse> responses = productService.search(" - - ");
+
+        assertEquals(1, responses.size());
+        verify(productRepository).findActiveOrdered();
+        verify(productRepository, never()).searchActiveByTerm(anyString());
+    }
+
+    @Test
     void listLowStockShouldDelegateToRepository() {
         Category category = category(1L, "Filtros", true);
         Product product = product(10L, "Filtro", "F-1", category, 1, 1, 2, true);
