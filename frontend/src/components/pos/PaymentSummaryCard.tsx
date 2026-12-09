@@ -14,6 +14,9 @@ interface PaymentSummaryCardProps {
   surchargeAmount: number;
   chargedTotal: number;
   isTotalOverridden: boolean;
+  hasCreditPayment: boolean;
+  applyCreditSurcharge: boolean;
+  onApplyCreditSurchargeChange: (value: boolean) => void;
   onBaseTotalChange: (value: number) => void;
   onResetTotal: () => void;
   payments: PosPayment[];
@@ -52,6 +55,9 @@ export function PaymentSummaryCard({
   surchargeAmount,
   chargedTotal,
   isTotalOverridden,
+  hasCreditPayment,
+  applyCreditSurcharge,
+  onApplyCreditSurchargeChange,
   onBaseTotalChange,
   onResetTotal,
   payments,
@@ -115,12 +121,33 @@ export function PaymentSummaryCard({
           )}
         </div>
 
-        {surchargeAmount > 0 && (
-          <div className="flex items-center justify-between text-sm text-amber-700 dark:text-amber-300">
-            <span>Recargo tarjeta crédito (20%)</span>
-            <span className="font-medium tabular-nums">
-              {currencyFormatter.format(surchargeAmount)}
-            </span>
+        {hasCreditPayment && (
+          <div className="space-y-1">
+            <div
+              className={`flex items-center justify-between text-sm ${
+                applyCreditSurcharge
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-muted-foreground'
+              }`}
+            >
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={applyCreditSurcharge}
+                  onChange={(event) => onApplyCreditSurchargeChange(event.target.checked)}
+                  className="h-4 w-4 rounded border-input accent-primary"
+                />
+                <span>Recargo tarjeta crédito (20%)</span>
+              </label>
+              <span className="font-medium tabular-nums">
+                {currencyFormatter.format(surchargeAmount)}
+              </span>
+            </div>
+            {!applyCreditSurcharge && (
+              <p className="text-xs text-muted-foreground">
+                Sin recargo aplicado (precio final acordado).
+              </p>
+            )}
           </div>
         )}
 

@@ -33,6 +33,7 @@ interface PosState {
   technicalNotes: string;
   baseTotal: number;
   isTotalOverridden: boolean;
+  applyCreditSurcharge: boolean;
   payments: PosPayment[];
 
   setOperationType: (value: OperationType) => void;
@@ -47,6 +48,7 @@ interface PosState {
   setTechnicalNotes: (value: string) => void;
   setBaseTotal: (value: number) => void;
   resetBaseTotal: () => void;
+  setApplyCreditSurcharge: (value: boolean) => void;
   addPayment: () => void;
   removePayment: (index: number) => void;
   updatePayment: (index: number, patch: Partial<PosPayment>) => void;
@@ -79,13 +81,23 @@ export function hasCreditPayment(payments: PosPayment[]): boolean {
   return payments.some((payment) => payment.paymentMethod === 'CREDIT');
 }
 
-export function calculateCreditSurcharge(baseTotal: number, payments: PosPayment[]): number {
-  if (!hasCreditPayment(payments)) return 0;
+export function calculateCreditSurcharge(
+  baseTotal: number,
+  payments: PosPayment[],
+  applyCreditSurcharge = true
+): number {
+  if (!applyCreditSurcharge || !hasCreditPayment(payments)) return 0;
   return normalizeMoney(baseTotal * CREDIT_SURCHARGE_RATE);
 }
 
-export function calculateChargedTotal(baseTotal: number, payments: PosPayment[]): number {
-  return normalizeMoney(baseTotal + calculateCreditSurcharge(baseTotal, payments));
+export function calculateChargedTotal(
+  baseTotal: number,
+  payments: PosPayment[],
+  applyCreditSurcharge = true
+): number {
+  return normalizeMoney(
+    baseTotal + calculateCreditSurcharge(baseTotal, payments, applyCreditSurcharge)
+  );
 }
 
 export const usePosStore = create<PosState>((set, get) => ({
@@ -97,6 +109,7 @@ export const usePosStore = create<PosState>((set, get) => ({
   technicalNotes: '',
   baseTotal: 0,
   isTotalOverridden: false,
+  applyCreditSurcharge: true,
   payments: [{ paymentMethod: 'CASH', amount: 0, installments: null }],
 
   setOperationType: (value) =>
@@ -190,6 +203,25 @@ export const usePosStore = create<PosState>((set, get) => ({
     set({ baseTotal: subtotal, isTotalOverridden: false });
   },
 
+  setApplyCreditSurcharge: (value) =>
+    set((state) => {
+      if (state.payments.length === 1 && state.payments[0].paymentMethod === 'CREDIT') {
+        const prevTotal = calculateChargedTotal(
+          state.baseTotal,
+          state.payments,
+          state.applyCreditSurcharge
+        );
+        if (Math.abs(state.payments[0].amount - prevTotal) < 0.005) {
+          const nextTotal = calculateChargedTotal(state.baseTotal, state.payments, value);
+          return {
+            applyCreditSurcharge: value,
+            payments: [{ ...state.payments[0], amount: nextTotal }],
+          };
+        }
+      }
+      return { applyCreditSurcharge: value };
+    }),
+
   addPayment: () =>
     set((state) => ({
       payments: [
@@ -222,7 +254,11 @@ export const usePosStore = create<PosState>((set, get) => ({
             currentIndex === index ? accumulator : accumulator + payment.amount,
           0
         );
-        const chargedTotal = calculateChargedTotal(state.baseTotal, payments);
+        const chargedTotal = calculateChargedTotal(
+          state.baseTotal,
+          payments,
+          state.applyCreditSurcharge
+        );
         payments[index] = {
           ...payments[index],
           amount: Math.max(normalizeMoney(chargedTotal - otherTotal), 0),
@@ -239,7 +275,11 @@ export const usePosStore = create<PosState>((set, get) => ({
           currentIndex === index ? accumulator : accumulator + payment.amount,
         0
       );
-      const chargedTotal = calculateChargedTotal(state.baseTotal, state.payments);
+      const chargedTotal = calculateChargedTotal(
+        state.baseTotal,
+        state.payments,
+        state.applyCreditSurcharge
+      );
       const remaining = normalizeMoney(chargedTotal - otherTotal);
       const payments = state.payments.map((payment, currentIndex) =>
         currentIndex === index ? { ...payment, amount: Math.max(remaining, 0) } : payment
@@ -258,6 +298,7 @@ export const usePosStore = create<PosState>((set, get) => ({
       technicalNotes: '',
       baseTotal: 0,
       isTotalOverridden: false,
+      applyCreditSurcharge: true,
       payments: [{ paymentMethod: 'CASH', amount: 0, installments: null }],
     }),
 }));
