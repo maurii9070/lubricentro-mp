@@ -312,7 +312,6 @@ export function DailyClosingPage() {
               }
             }}
             variant="outline"
-            size="sm"
           >
             <ToggleGroupItem value="ALL">Todo el día</ToggleGroupItem>
             <ToggleGroupItem value="MORNING">Turno Mañana</ToggleGroupItem>
