@@ -3,8 +3,9 @@ import { normalizePlate } from '@/lib/plates';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 
 import { createVehicle } from '@/api/vehicleApi';
 import { toast } from 'sonner';
@@ -79,45 +80,47 @@ export function NewVehicleDialog({
           }}
           className="flex flex-col gap-4"
         >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="new-vehicle-plate">Patente *</Label>
-            <Input
-              id="new-vehicle-plate"
-              value={licensePlate}
-              onChange={(event) => setLicensePlate(normalizePlate(event.target.value))}
-              placeholder="Ej. ABC123"
-            />
-          </div>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="new-vehicle-plate">Patente *</FieldLabel>
+              <Input
+                id="new-vehicle-plate"
+                value={licensePlate}
+                onChange={(event) => setLicensePlate(normalizePlate(event.target.value))}
+                placeholder="Ej. ABC123"
+              />
+            </Field>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="new-vehicle-model">Marca y modelo *</Label>
-            <Input
-              id="new-vehicle-model"
-              value={brandModel}
-              onChange={(event) => setBrandModel(event.target.value)}
-              placeholder="Ej. Ford Ranger 2.2"
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="new-vehicle-model">Marca y modelo *</FieldLabel>
+              <Input
+                id="new-vehicle-model"
+                value={brandModel}
+                onChange={(event) => setBrandModel(event.target.value)}
+                placeholder="Ej. Ford Ranger 2.2"
+              />
+            </Field>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="new-vehicle-owner">Dueño (opcional)</Label>
-            <Input
-              id="new-vehicle-owner"
-              value={ownerName}
-              onChange={(event) => setOwnerName(event.target.value)}
-              placeholder="Nombre del propietario"
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="new-vehicle-owner">Dueño (opcional)</FieldLabel>
+              <Input
+                id="new-vehicle-owner"
+                value={ownerName}
+                onChange={(event) => setOwnerName(event.target.value)}
+                placeholder="Nombre del propietario"
+              />
+            </Field>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="new-vehicle-phone">Teléfono (opcional)</Label>
-            <Input
-              id="new-vehicle-phone"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="Teléfono de contacto"
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="new-vehicle-phone">Teléfono (opcional)</FieldLabel>
+              <Input
+                id="new-vehicle-phone"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="Teléfono de contacto"
+              />
+            </Field>
+          </FieldGroup>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
@@ -127,6 +130,7 @@ export function NewVehicleDialog({
               type="submit"
               disabled={submitting || !licensePlate.trim() || !brandModel.trim()}
             >
+              {submitting ? <Spinner data-icon="inline-start" /> : null}
               {submitting ? 'Guardando...' : 'Guardar vehículo'}
             </Button>
           </DialogFooter>

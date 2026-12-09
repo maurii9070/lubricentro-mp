@@ -3,8 +3,9 @@ import { normalizePlate } from '@/lib/plates';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 
 import { updateVehicle } from '@/api/vehicleApi';
 import { toast } from 'sonner';
@@ -33,7 +34,8 @@ export function EditVehicleDialog({ open, onOpenChange, vehicle, onSaved }: Edit
     setPhone(vehicle.phone ?? '');
   }, [open, vehicle]);
 
-  async function handleSubmit() {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!vehicle) return;
     if (!licensePlate.trim() || !brandModel.trim()) {
       return;
@@ -67,59 +69,62 @@ export function EditVehicleDialog({ open, onOpenChange, vehicle, onSaved }: Edit
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="edit-vehicle-plate">Patente *</Label>
-            <Input
-              id="edit-vehicle-plate"
-              value={licensePlate}
-              onChange={(event) => setLicensePlate(normalizePlate(event.target.value))}
-              placeholder="Ej. ABC123"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="edit-vehicle-plate">Patente *</FieldLabel>
+              <Input
+                id="edit-vehicle-plate"
+                value={licensePlate}
+                onChange={(event) => setLicensePlate(normalizePlate(event.target.value))}
+                placeholder="Ej. ABC123"
+              />
+            </Field>
 
-          <div className="space-y-2">
-            <Label htmlFor="edit-vehicle-model">Marca y modelo *</Label>
-            <Input
-              id="edit-vehicle-model"
-              value={brandModel}
-              onChange={(event) => setBrandModel(event.target.value)}
-              placeholder="Ej. Ford Ranger 2.2"
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="edit-vehicle-model">Marca y modelo *</FieldLabel>
+              <Input
+                id="edit-vehicle-model"
+                value={brandModel}
+                onChange={(event) => setBrandModel(event.target.value)}
+                placeholder="Ej. Ford Ranger 2.2"
+              />
+            </Field>
 
-          <div className="space-y-2">
-            <Label htmlFor="edit-vehicle-owner">Dueño (opcional)</Label>
-            <Input
-              id="edit-vehicle-owner"
-              value={ownerName}
-              onChange={(event) => setOwnerName(event.target.value)}
-              placeholder="Nombre del propietario"
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="edit-vehicle-owner">Dueño (opcional)</FieldLabel>
+              <Input
+                id="edit-vehicle-owner"
+                value={ownerName}
+                onChange={(event) => setOwnerName(event.target.value)}
+                placeholder="Nombre del propietario"
+              />
+            </Field>
 
-          <div className="space-y-2">
-            <Label htmlFor="edit-vehicle-phone">Teléfono (opcional)</Label>
-            <Input
-              id="edit-vehicle-phone"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="Teléfono de contacto"
-            />
-          </div>
-        </div>
+            <Field>
+              <FieldLabel htmlFor="edit-vehicle-phone">Teléfono (opcional)</FieldLabel>
+              <Input
+                id="edit-vehicle-phone"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="Teléfono de contacto"
+              />
+            </Field>
+          </FieldGroup>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={submitting || !licensePlate.trim() || !brandModel.trim()}
-          >
-            {submitting ? 'Guardando...' : 'Guardar cambios'}
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              disabled={submitting || !licensePlate.trim() || !brandModel.trim()}
+            >
+              {submitting ? <Spinner data-icon="inline-start" /> : null}
+              {submitting ? 'Guardando...' : 'Guardar cambios'}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

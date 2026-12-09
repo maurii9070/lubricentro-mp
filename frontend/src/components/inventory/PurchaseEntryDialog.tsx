@@ -2,9 +2,17 @@ import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 
 import { registerPurchaseEntry } from '@/api/stockMovementApi';
 import { toast } from 'sonner';
@@ -38,7 +46,8 @@ export function PurchaseEntryDialog({
     }
   }, [open]);
 
-  async function handleSubmit() {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!product) return;
     if (!quantity || quantity <= 0) {
       toast.error('La cantidad debe ser mayor a cero.');
@@ -76,58 +85,78 @@ export function PurchaseEntryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label>Destino</Label>
-            <Select
-              value={location}
-              onValueChange={(value) => setLocation(value as StockLocation)}
-              items={[
-                { value: 'LOCAL', label: 'Mostrador' },
-                { value: 'WAREHOUSE', label: 'Depósito' },
-              ]}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {product ? (
+            <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+              Stock actual: <span className="font-medium text-foreground">Mostrador {product.localStock}</span> ·{' '}
+              <span className="font-medium text-foreground">Depósito {product.warehouseStock}</span>
+            </p>
+          ) : null}
+
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Destino</FieldLabel>
+              <Select
+                value={location}
+                onValueChange={(value) => setLocation(value as StockLocation)}
+                items={[
+                  { value: 'LOCAL', label: 'Mostrador' },
+                  { value: 'WAREHOUSE', label: 'Depósito' },
+                ]}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="LOCAL">Mostrador</SelectItem>
+                    <SelectItem value="WAREHOUSE">Depósito</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FieldDescription>
+                Elegí en qué ubicación ingresar la mercadería.
+              </FieldDescription>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="entry-quantity">Cantidad *</FieldLabel>
+              <Input
+                id="entry-quantity"
+                type="number"
+                min={1}
+                step={1}
+                value={quantity}
+                onChange={(event) => setQuantity(Number(event.target.value))}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="entry-reason">Motivo / Remito (opcional)</FieldLabel>
+              <Input
+                id="entry-reason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="Ej. Remito 1234"
+              />
+            </Field>
+          </FieldGroup>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={submitting}
             >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="LOCAL">Mostrador</SelectItem>
-                <SelectItem value="WAREHOUSE">Depósito</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="entry-quantity">Cantidad *</Label>
-            <Input
-              id="entry-quantity"
-              type="number"
-              min={1}
-              step={1}
-              value={quantity}
-              onChange={(event) => setQuantity(Number(event.target.value))}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="entry-reason">Motivo / Remito (opcional)</Label>
-            <Input
-              id="entry-reason"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              placeholder="Ej. Remito 1234"
-            />
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancelar
-          </Button>
-          <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? 'Registrando...' : 'Registrar ingreso'}
-          </Button>
-        </DialogFooter>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={submitting}>
+              {submitting ? <Spinner data-icon="inline-start" /> : null}
+              {submitting ? 'Registrando...' : 'Registrar ingreso'}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

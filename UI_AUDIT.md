@@ -254,10 +254,10 @@
 - [x] Agregar `Skeleton`, `Spinner`, `Alert` con "Reintentar" y `Empty` en `DashboardPage` (eliminando flash de empty states falsos y agregando loading al botón "Abrir Tambor Nuevo") y `DailyClosingPage`.
 
 #### Bloque 2C — Estandarización de componentes y formularios (Inventario y Vehículos)
-- [ ] Envolver todos los `<SelectItem>` dentro de `<SelectGroup>` en `InventoryPage`, `ProductFormDialog`, `PurchaseEntryDialog`, `TransferStockDialog`, `ManualAdjustmentDialog` y `StockMovementsSheet`.
-- [ ] Migrar `ProductFormDialog` (usando `CurrencyInput` para precios y `Field` para `Switch`), `PurchaseEntryDialog` (mostrando stock actual), `TransferStockDialog`, `ManualAdjustmentDialog` (usando `ToggleGroup` para Sumar/Restar y mostrando litros si `OPEN_DRUM`), `NewVehicleDialog` y `EditVehicleDialog` a `<form onSubmit>` + `FieldGroup`/`Field`.
-- [ ] Corregir manejo visual en `InventoryTable` para `tracksStock: false` y aceites sueltos; agregar botón "Limpiar filtros" y `InputGroup` con limpiar en `InventoryPage` y `VehiclesPage`.
-- [ ] Agregar `Skeleton`, `Spinner`, `Alert` con "Reintentar" y `Empty` diferenciado (sin datos vs. sin coincidencias) en `InventoryPage`, `VehiclesPage`, `StockMovementsSheet` y `VehicleHistorySheet`.
+- [x] Envolver todos los `<SelectItem>` dentro de `<SelectGroup>` en `InventoryPage`, `ProductFormDialog`, `PurchaseEntryDialog`, `TransferStockDialog`, `ManualAdjustmentDialog` y `StockMovementsSheet`.
+- [x] Migrar `ProductFormDialog` (usando `CurrencyInput` para precios y `Field` para `Switch`), `PurchaseEntryDialog` (mostrando stock actual), `TransferStockDialog`, `ManualAdjustmentDialog` (usando `ToggleGroup` para Sumar/Restar y mostrando litros si `OPEN_DRUM`), `NewVehicleDialog` y `EditVehicleDialog` a `<form onSubmit>` + `FieldGroup`/`Field`.
+- [x] Corregir manejo visual en `InventoryTable` para `tracksStock: false` y aceites sueltos; agregar botón "Limpiar filtros" y `InputGroup` con limpiar en `InventoryPage` y `VehiclesPage`.
+- [x] Agregar `Skeleton`, `Spinner`, `Alert` con "Reintentar" y `Empty` diferenciado (sin datos vs. sin coincidencias) en `InventoryPage`, `VehiclesPage`, `StockMovementsSheet` y `VehicleHistorySheet`.
 
 #### Bloque 2D — Barrido final de reglas Tailwind / `shadcn/ui` y accesibilidad
 - [ ] Reemplazar todos los `space-y-*`/`space-x-*` restantes por `flex flex-col gap-*` / `flex gap-*`.

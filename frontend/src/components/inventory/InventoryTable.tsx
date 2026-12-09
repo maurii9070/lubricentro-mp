@@ -69,9 +69,10 @@ export function InventoryTable({
             </TableRow>
           ) : (
             products.map((product) => {
+              const isLooseOil = isLooseOilCategory(product.categoryName);
               const total = product.localStock + product.warehouseStock;
-              const status = stockStatus(total, product.minStock);
-              const color = stockColor(status);
+              const status = !product.tracksStock || isLooseOil ? 'ok' : stockStatus(total, product.minStock);
+              const color = !product.tracksStock ? 'text-muted-foreground' : stockColor(status);
               return (
                 <TableRow key={product.id}>
                   <TableCell>
@@ -95,13 +96,13 @@ export function InventoryTable({
                     {product.categoryName}
                   </TableCell>
                   <TableCell className={`text-right tabular-nums ${color}`}>
-                    {product.localStock}
+                    {product.tracksStock ? product.localStock : '—'}
                   </TableCell>
                   <TableCell className={`text-right tabular-nums ${color}`}>
-                    {product.warehouseStock}
+                    {product.tracksStock ? product.warehouseStock : '—'}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {isLooseOilCategory(product.categoryName) ? (
+                    {isLooseOil ? (
                       <div className="flex flex-col">
                         <span>Particular: {currencyFormatter.format(product.listPrice)}</span>
                         <span className="text-xs text-muted-foreground">
@@ -120,7 +121,12 @@ export function InventoryTable({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Button variant="ghost" size="icon-sm" onClick={() => onPurchase(product)}>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={!product.tracksStock}
+                              onClick={() => onPurchase(product)}
+                            >
                               <Plus className="size-4" />
                             </Button>
                           }
@@ -134,7 +140,7 @@ export function InventoryTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              disabled={product.localStock <= 0 && product.warehouseStock <= 0}
+                              disabled={!product.tracksStock || (product.localStock <= 0 && product.warehouseStock <= 0)}
                               onClick={() => onTransfer(product)}
                             >
                               <ArrowRightLeft className="size-4" />
@@ -147,7 +153,12 @@ export function InventoryTable({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Button variant="ghost" size="icon-sm" onClick={() => onAdjust(product)}>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={!product.tracksStock}
+                              onClick={() => onAdjust(product)}
+                            >
                               <SlidersHorizontal className="size-4" />
                             </Button>
                           }

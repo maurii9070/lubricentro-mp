@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Copy } from 'lucide-react';
+import { AlertCircle, Copy, History } from 'lucide-react';
 
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 
 import { getVehicleServiceHistory } from '@/api/vehicleApi';
@@ -134,18 +137,34 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
 
         <div className="flex-1 overflow-auto px-4 pb-4">
           {loading ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Cargando historial...</p>
-          ) : error ? (
-            <div className="flex flex-col items-start gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
-              <span>{error}</span>
-              <Button variant="outline" size="sm" onClick={() => setReloadTick((tick) => tick + 1)}>
-                Reintentar
-              </Button>
+            <div className="flex flex-col gap-3 pt-2">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="h-24 w-full" />
+              ))}
             </div>
+          ) : error ? (
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertTitle>Error al cargar historial</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+              <AlertAction>
+                <Button variant="outline" size="sm" onClick={() => setReloadTick((tick) => tick + 1)}>
+                  Reintentar
+                </Button>
+              </AlertAction>
+            </Alert>
           ) : history.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Sin services registrados para este vehículo.
-            </p>
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <History />
+                </EmptyMedia>
+                <EmptyTitle>Sin services registrados</EmptyTitle>
+                <EmptyDescription>
+                  Este vehículo todavía no tiene services realizados.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="space-y-4">
               {history.map((service) => (

@@ -1,11 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AlertCircle, History, Search, X } from 'lucide-react';
 
 import { getMovementsByProduct } from '@/api/stockMovementApi';
 import {
@@ -208,11 +226,13 @@ export function StockMovementsSheet({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {typeFilterItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
+                  <SelectGroup>
+                    {typeFilterItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
             </div>
@@ -232,11 +252,13 @@ export function StockMovementsSheet({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {locationFilterItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
+                  <SelectGroup>
+                    {locationFilterItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
             </div>
@@ -287,31 +309,56 @@ export function StockMovementsSheet({
 
         <div className="flex-1 overflow-auto px-4 pb-4">
           {loading ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Cargando...</p>
+            <div className="flex flex-col gap-3 pt-2">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <Skeleton key={index} className="h-14 w-full" />
+              ))}
+            </div>
           ) : error ? (
-            <div className="flex flex-col items-start gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
-              <span>{error}</span>
-              <Button variant="outline" size="sm" onClick={() => setReloadTick((tick) => tick + 1)}>
-                Reintentar
-              </Button>
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertTitle>Error al cargar historial</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+              <AlertAction>
+                <Button variant="outline" size="sm" onClick={() => setReloadTick((tick) => tick + 1)}>
+                  Reintentar
+                </Button>
+              </AlertAction>
+            </Alert>
           ) : operations.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Sin movimientos registrados.
-            </p>
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <History />
+                </EmptyMedia>
+                <EmptyTitle>Sin movimientos registrados</EmptyTitle>
+                <EmptyDescription>
+                  Este producto todavía no tiene ingresos, traslados ni ventas.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : filteredOperations.length === 0 ? (
-            <div className="space-y-3 py-6 text-center">
-              <p className="text-sm text-muted-foreground">
-                No hay movimientos con esos filtros.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setFilters({ ...emptyMovementFilters })}
-              >
-                Limpiar filtros
-              </Button>
-            </div>
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Search />
+                </EmptyMedia>
+                <EmptyTitle>Sin coincidencias</EmptyTitle>
+                <EmptyDescription>
+                  No hay movimientos que coincidan con los filtros aplicados.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFilters({ ...emptyMovementFilters })}
+                >
+                  <X data-icon="inline-start" />
+                  Limpiar filtros
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
             <div className="space-y-5">
               {dayGroups.map((group) => (
