@@ -1,4 +1,7 @@
 import { useMemo } from 'react';
+import { X } from 'lucide-react';
+
+import { cn } from '@/lib/utils';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -108,7 +111,7 @@ export function PaymentSummaryCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">Subtotal calculado</span>
           <span className="font-medium tabular-nums">
@@ -140,13 +143,12 @@ export function PaymentSummaryCard({
         </div>
 
         {hasCreditPayment && (
-          <div className="space-y-1">
+          <div className="flex flex-col gap-1">
             <div
-              className={`flex items-center justify-between text-sm ${
-                applyCreditSurcharge
-                  ? 'text-amber-700 dark:text-amber-300'
-                  : 'text-muted-foreground'
-              }`}
+              className={cn(
+                'flex items-center justify-between text-sm',
+                applyCreditSurcharge ? 'text-foreground' : 'text-muted-foreground',
+              )}
             >
               <div className="flex items-center gap-2">
                 <Checkbox
@@ -177,7 +179,7 @@ export function PaymentSummaryCard({
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold">Medios de pago</span>
           <Button type="button" variant="outline" size="sm" onClick={onAddPayment}>
@@ -191,7 +193,7 @@ export function PaymentSummaryCard({
             0
           );
           return (
-            <div key={index} className="space-y-2 rounded-md border p-2">
+            <div key={index} className="flex flex-col gap-2 rounded-md border p-2">
               <div className="flex items-center gap-2">
                 <Select
                   value={payment.paymentMethod}
@@ -222,7 +224,7 @@ export function PaymentSummaryCard({
                     onClick={() => onRemovePayment(index)}
                     aria-label="Quitar pago"
                   >
-                    ✕
+                    <X />
                   </Button>
                 )}
               </div>

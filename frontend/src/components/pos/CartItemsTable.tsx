@@ -110,7 +110,8 @@ export function CartItemsTable({
   }
 
   return (
-    <Table>
+    <div className="rounded-lg border">
+      <Table>
       <TableHeader>
         <TableRow>
           <TableHead className="min-w-40">Ítem</TableHead>
@@ -181,6 +182,7 @@ export function CartItemsTable({
           );
         })}
       </TableBody>
-    </Table>
+      </Table>
+    </div>
   );
 }

@@ -260,10 +260,10 @@
 - [x] Agregar `Skeleton`, `Spinner`, `Alert` con "Reintentar" y `Empty` diferenciado (sin datos vs. sin coincidencias) en `InventoryPage`, `VehiclesPage`, `StockMovementsSheet` y `VehicleHistorySheet`.
 
 #### Bloque 2D — Barrido final de reglas Tailwind / `shadcn/ui` y accesibilidad
-- [ ] Reemplazar todos los `space-y-*`/`space-x-*` restantes por `flex flex-col gap-*` / `flex gap-*`.
-- [ ] Eliminar valores arbitrarios `[...]` (`PosPage`, `ProductSearchBox`, `ReorderProductsDialog`), colores crudos y overrides manuales `dark:`.
-- [ ] Reemplazar concatenaciones manuales de `className` por `cn()`, unificar alturas de controles a `h-8`, reemplazar símbolos `✕`/`+` por iconos `lucide-react`, usar `data-icon` sin `size-4` en botones, y completar `aria-label` en todos los botones de solo icono (`InventoryTable`, `ClosingSalesTable`, `ReorderProductsDialog`).
-- [ ] Ajustar `CommandItem` en `ProductSearchBox` para que el `CheckIcon` oculto no desplace la columna de stock, y envolver `CartItemsTable` en borde/card estándar.
+- [x] Reemplazar todos los `space-y-*`/`space-x-*` restantes por `flex flex-col gap-*` / `flex gap-*`.
+- [x] Eliminar valores arbitrarios `[...]` (`PosPage`, `ProductSearchBox`, `ReorderProductsDialog`), colores crudos y overrides manuales `dark:`.
+- [x] Reemplazar concatenaciones manuales de `className` por `cn()`, unificar alturas de controles a `h-8`, reemplazar símbolos `✕`/`+` por iconos `lucide-react`, usar `data-icon` sin `size-4` en botones, y completar `aria-label` en todos los botones de solo icono (`InventoryTable`, `ClosingSalesTable`, `ReorderProductsDialog`).
+- [x] Ajustar `CommandItem` en `ProductSearchBox` para que el `CheckIcon` oculto no desplace la columna de stock, y envolver `CartItemsTable` en borde/card estándar.
 
 ---
 

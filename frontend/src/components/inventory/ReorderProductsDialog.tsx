@@ -83,7 +83,7 @@ export function ReorderProductsDialog({
             No hay productos de filtros, lámparas ni kits para ordenar.
           </p>
         ) : (
-          <div className="max-h-[60vh] overflow-y-auto rounded-md border">
+          <div className="max-h-96 overflow-y-auto rounded-md border">
             <ul className="divide-y">
               {items.map((product, index) => (
                 <li
@@ -111,8 +111,9 @@ export function ReorderProductsDialog({
                       disabled={index === 0}
                       onClick={() => move(index, -1)}
                       title="Subir"
+                      aria-label="Subir"
                     >
-                      <ArrowUp className="size-4" />
+                      <ArrowUp />
                     </Button>
                     <Button
                       variant="ghost"
@@ -120,8 +121,9 @@ export function ReorderProductsDialog({
                       disabled={index === items.length - 1}
                       onClick={() => move(index, 1)}
                       title="Bajar"
+                      aria-label="Bajar"
                     >
-                      <ArrowDown className="size-4" />
+                      <ArrowDown />
                     </Button>
                   </div>
                 </li>

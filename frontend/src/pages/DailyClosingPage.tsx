@@ -235,7 +235,7 @@ export function DailyClosingPage() {
   const totalOperations = (report?.completedSalesCount ?? 0) + (report?.completedServicesCount ?? 0);
 
   return (
-    <div className="space-y-6 print:space-y-4">
+    <div className="flex flex-col gap-6 print:gap-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Cierre de Caja</h1>
@@ -249,7 +249,7 @@ export function DailyClosingPage() {
             onClick={() => window.print()}
             disabled={!report || loading}
           >
-            <Printer className="size-4" />
+            <Printer data-icon="inline-start" />
             Imprimir / Guardar PDF
           </Button>
           <Button onClick={handleCopyWhatsApp} disabled={!report || loading}>
@@ -397,7 +397,7 @@ export function DailyClosingPage() {
                   {report.completedServicesCount} services)
                 </p>
                 {report.surchargeTotal > 0 && (
-                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                  <p className="text-xs text-muted-foreground">
                     Incluye {formatCurrency(report.surchargeTotal)} de recargo por tarjeta de crédito.
                   </p>
                 )}
@@ -423,7 +423,7 @@ export function DailyClosingPage() {
           </div>
 
           {/* Ventas por turno */}
-          <div className="space-y-5">
+          <div className="flex flex-col gap-5">
             <div>
               <h2 className="text-lg font-semibold tracking-tight">Ventas del día</h2>
               <p className="text-sm text-muted-foreground">
@@ -434,7 +434,7 @@ export function DailyClosingPage() {
             {visibleShifts(shiftFilter).map((shift) => {
               const operations = operationsForShift(report, shift);
               return (
-                <section key={shift} className="space-y-2">
+                <section key={shift} className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-base font-semibold">{shiftLabels[shift]}</h3>
                     <p className="text-xs text-muted-foreground">
@@ -448,7 +448,7 @@ export function DailyClosingPage() {
           </div>
 
           {/* Consumo de tambores */}
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold tracking-tight">Litros descontados de tambores</h2>
             {report.drumConsumption.length === 0 ? (
               <Card className="print:shadow-none">
@@ -474,7 +474,7 @@ export function DailyClosingPage() {
           </div>
 
           {/* Ventas de tambores por tarifa */}
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold tracking-tight">Ventas de tambores por tarifa</h2>
             {report.drumPriceTypeConsumption.length === 0 ? (
               <Card className="print:shadow-none">

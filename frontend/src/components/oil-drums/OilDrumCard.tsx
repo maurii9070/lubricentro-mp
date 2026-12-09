@@ -43,7 +43,7 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
           {drum.productBrand ?? 'Sin marca'} · {drum.categoryName}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="flex flex-col gap-3">
         <div className="flex items-center justify-between text-sm tabular-nums">
           <span>
             {drum.remainingLiters.toFixed(2)} L / {drum.capacityLiters.toFixed(2)} L
@@ -88,7 +88,7 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
                 Se liquidará el fondo del tambor y quedará inhabilitado. ¿Confirmás?
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label htmlFor={`notes-${drum.id}`}>Motivo (opcional)</Label>
               <Input
                 id={`notes-${drum.id}`}

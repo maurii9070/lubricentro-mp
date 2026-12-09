@@ -76,7 +76,7 @@ export function ReviewSaleDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 text-sm">
+        <div className="flex flex-col gap-4 text-sm">
           <div className="grid grid-cols-2 gap-2">
             <span className="text-muted-foreground">Tipo</span>
             <span className="font-medium">{operationLabels[operationType]}</span>
@@ -133,7 +133,7 @@ export function ReviewSaleDialog({
             </Table>
           </div>
 
-          <div className="space-y-1 border-t pt-2">
+          <div className="flex flex-col gap-1 border-t pt-2">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Subtotal calculado</span>
               <span className="tabular-nums">{currencyFormatter.format(subtotal)}</span>
@@ -143,7 +143,7 @@ export function ReviewSaleDialog({
               <span className="tabular-nums">{currencyFormatter.format(baseTotal)}</span>
             </div>
             {surchargeAmount > 0 && (
-              <div className="flex items-center justify-between text-amber-700 dark:text-amber-300">
+              <div className="flex items-center justify-between text-muted-foreground">
                 <span>Recargo tarjeta crédito (20%)</span>
                 <span className="tabular-nums">{currencyFormatter.format(surchargeAmount)}</span>
               </div>
@@ -154,7 +154,7 @@ export function ReviewSaleDialog({
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground">Pagos</span>
             {payments.map((payment, index) => (
               <div key={index} className="flex items-center justify-between text-xs">

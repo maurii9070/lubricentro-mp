@@ -49,11 +49,11 @@ export function VehiclesTable({ vehicles, onEdit, onHistory }: VehiclesTableProp
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Button variant="ghost" size="sm" onClick={() => onEdit(vehicle)}>
-                      <Pencil className="size-4" />
+                      <Pencil data-icon="inline-start" />
                       Editar
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => onHistory(vehicle)}>
-                      <History className="size-4" />
+                      <History data-icon="inline-start" />
                       Ver Historial
                     </Button>
                   </div>

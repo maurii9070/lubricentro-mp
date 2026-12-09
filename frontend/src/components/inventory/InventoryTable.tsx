@@ -1,5 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
@@ -95,10 +96,10 @@ export function InventoryTable({
                   <TableCell className="text-sm text-muted-foreground">
                     {product.categoryName}
                   </TableCell>
-                  <TableCell className={`text-right tabular-nums ${color}`}>
+                  <TableCell className={cn('text-right tabular-nums', color)}>
                     {product.tracksStock ? product.localStock : '—'}
                   </TableCell>
-                  <TableCell className={`text-right tabular-nums ${color}`}>
+                  <TableCell className={cn('text-right tabular-nums', color)}>
                     {product.tracksStock ? product.warehouseStock : '—'}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
@@ -124,10 +125,11 @@ export function InventoryTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
+                              aria-label="Ingreso de compra"
                               disabled={!product.tracksStock}
                               onClick={() => onPurchase(product)}
                             >
-                              <Plus className="size-4" />
+                              <Plus />
                             </Button>
                           }
                         />
@@ -140,10 +142,11 @@ export function InventoryTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
+                              aria-label="Trasladar entre mostrador y depósito"
                               disabled={!product.tracksStock || (product.localStock <= 0 && product.warehouseStock <= 0)}
                               onClick={() => onTransfer(product)}
                             >
-                              <ArrowRightLeft className="size-4" />
+                              <ArrowRightLeft />
                             </Button>
                           }
                         />
@@ -156,10 +159,11 @@ export function InventoryTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
+                              aria-label="Ajuste manual"
                               disabled={!product.tracksStock}
                               onClick={() => onAdjust(product)}
                             >
-                              <SlidersHorizontal className="size-4" />
+                              <SlidersHorizontal />
                             </Button>
                           }
                         />
@@ -169,8 +173,13 @@ export function InventoryTable({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Button variant="ghost" size="icon-sm" onClick={() => onEdit(product)}>
-                              <Pencil className="size-4" />
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="Editar producto"
+                              onClick={() => onEdit(product)}
+                            >
+                              <Pencil />
                             </Button>
                           }
                         />
@@ -180,8 +189,13 @@ export function InventoryTable({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Button variant="ghost" size="icon-sm" onClick={() => onHistory(product)}>
-                              <History className="size-4" />
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="Historial de movimientos"
+                              onClick={() => onHistory(product)}
+                            >
+                              <History />
                             </Button>
                           }
                         />

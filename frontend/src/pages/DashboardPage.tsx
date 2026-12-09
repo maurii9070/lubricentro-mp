@@ -192,7 +192,7 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {error && (
         <Alert variant="destructive">
           <AlertCircle />
@@ -248,7 +248,7 @@ export function DashboardPage() {
       </div>
 
       {/* Tambores */}
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Tambores de aceite abiertos</h2>
@@ -310,7 +310,7 @@ export function DashboardPage() {
       </div>
 
       {/* Alertas de stock bajo */}
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Alertas de stock bajo / sin stock</h2>
@@ -355,7 +355,7 @@ export function DashboardPage() {
                     ...alertCategories.map((category) => ({ value: category, label: category })),
                   ]}
                 >
-                  <SelectTrigger className="h-9 w-full">
+                  <SelectTrigger className="h-8 w-full">
                     <SelectValue className="truncate" placeholder="Todas las categorías" />
                   </SelectTrigger>
                   <SelectContent>
@@ -380,7 +380,7 @@ export function DashboardPage() {
                     ...alertBrands.map((brand) => ({ value: brand, label: brand })),
                   ]}
                 >
-                  <SelectTrigger className="h-9 w-full">
+                  <SelectTrigger className="h-8 w-full">
                     <SelectValue className="truncate" placeholder="Todas las marcas" />
                   </SelectTrigger>
                   <SelectContent>
@@ -417,7 +417,7 @@ export function DashboardPage() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="space-y-3">
+              <div className="flex flex-col gap-3">
                 {groupedAlerts.map((group) => {
                   const collapsed = collapsedAlertCategories.has(group.category);
                   return (

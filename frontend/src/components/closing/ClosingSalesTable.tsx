@@ -70,9 +70,10 @@ export function ClosingSalesTable({ operations, onCancel }: ClosingSalesTablePro
                     size="icon-sm"
                     className="text-destructive"
                     title={`Anular operación #${operation.saleId}`}
+                    aria-label={`Anular operación #${operation.saleId}`}
                     onClick={() => onCancel(operation)}
                   >
-                    <XCircle className="size-4" />
+                    <XCircle />
                   </Button>
                 </TableCell>
               </TableRow>

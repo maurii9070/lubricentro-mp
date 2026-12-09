@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { cn } from '@/lib/utils';
+
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,7 +81,7 @@ function OperationRow({ operation }: { operation: StockMovementOperation }) {
         <span className="w-11 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
           {formatMovementTime(operation.movementDate)}
         </span>
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1.5 text-sm">
             <Badge variant="outline" className={movementBadgeClass('STOCK_TRANSFER')}>
               Traslado
@@ -121,7 +123,7 @@ function OperationRow({ operation }: { operation: StockMovementOperation }) {
         </div>
         <p className="text-xs break-words text-muted-foreground">{operation.reason ?? 'Sin motivo'}</p>
       </div>
-      <span className={`shrink-0 text-sm font-medium tabular-nums ${quantityClass}`}>
+      <span className={cn('shrink-0 text-sm font-medium tabular-nums', quantityClass)}>
         {positive ? '+' : ''}
         {formatQuantity(quantity, location)}
       </span>
@@ -209,9 +211,9 @@ export function StockMovementsSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-3 border-b px-4 pb-3">
+        <div className="flex flex-col gap-3 border-b px-4 pb-3">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="space-y-1">
+            <div className="flex flex-col gap-1">
               <Label htmlFor="history-type-filter" className="text-xs text-muted-foreground">
                 Tipo
               </Label>
@@ -237,7 +239,7 @@ export function StockMovementsSheet({
               </Select>
             </div>
 
-            <div className="space-y-1">
+            <div className="flex flex-col gap-1">
               <Label htmlFor="history-location-filter" className="text-xs text-muted-foreground">
                 Ubicación
               </Label>
@@ -263,7 +265,7 @@ export function StockMovementsSheet({
               </Select>
             </div>
 
-            <div className="space-y-1">
+            <div className="flex flex-col gap-1">
               <Label htmlFor="history-from-date" className="text-xs text-muted-foreground">
                 Desde
               </Label>
@@ -276,7 +278,7 @@ export function StockMovementsSheet({
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="flex flex-col gap-1">
               <Label htmlFor="history-to-date" className="text-xs text-muted-foreground">
                 Hasta
               </Label>
@@ -291,7 +293,7 @@ export function StockMovementsSheet({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className={`text-xs ${invalidDateRange ? 'text-destructive' : 'text-muted-foreground'}`}>
+            <p className={cn('text-xs', invalidDateRange ? 'text-destructive' : 'text-muted-foreground')}>
               {invalidDateRange
                 ? 'El rango de fechas está invertido: "Desde" es posterior a "Hasta".'
                 : `Mostrando ${filteredOperations.length} de ${operations.length} operación(es).`}
@@ -360,9 +362,9 @@ export function StockMovementsSheet({
               </EmptyContent>
             </Empty>
           ) : (
-            <div className="space-y-5">
+            <div className="flex flex-col gap-5">
               {dayGroups.map((group) => (
-                <section key={group.day} className="space-y-2">
+                <section key={group.day} className="flex flex-col gap-2">
                   <h3 className="sticky top-0 z-10 bg-popover/95 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase backdrop-blur">
                     {formatMovementDay(group.items[0].movementDate)}
                     <span className="ml-2 font-normal normal-case">({group.items.length})</span>

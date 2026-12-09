@@ -235,7 +235,7 @@ export function PosPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Mostrador / Ventas</h1>
@@ -316,8 +316,8 @@ export function PosPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
           <ProductSearchBox
             openDrumsByProduct={openDrumsByProduct}
             onAddProduct={handleAddProduct}

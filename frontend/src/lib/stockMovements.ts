@@ -196,16 +196,16 @@ export function formatQuantity(value: number, location: StockLocation): string {
 export function movementBadgeClass(type: MovementType): string {
   switch (type) {
     case 'PURCHASE_ENTRY':
-      return 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400';
+      return 'border-primary/40 text-primary';
     case 'SALE_EXIT':
       return 'border-destructive/40 text-destructive';
     case 'MANUAL_ADJUSTMENT':
-      return 'border-amber-500/40 text-amber-700 dark:text-amber-400';
+      return 'border-destructive/40 text-destructive';
     case 'STOCK_TRANSFER':
     case 'LOCAL_TRANSFER':
-      return 'border-sky-500/40 text-sky-700 dark:text-sky-400';
+      return 'border-border text-muted-foreground';
     case 'DRUM_OPENING':
-      return 'border-violet-500/40 text-violet-700 dark:text-violet-400';
+      return 'border-border text-foreground';
     case 'SALE_CANCELLATION':
       return 'border-muted-foreground/40 text-muted-foreground';
     default:

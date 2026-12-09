@@ -113,7 +113,7 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
         </SheetHeader>
 
         {vehicle && (
-          <div className="space-y-3 px-4">
+          <div className="flex flex-col gap-3 px-4">
             <div className="rounded-md bg-muted/50 p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="font-mono">{vehicle.licensePlate}</Badge>
@@ -166,7 +166,7 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
               </EmptyHeader>
             </Empty>
           ) : (
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
               {history.map((service) => (
                 <div key={service.id} className="rounded-lg border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -201,7 +201,7 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
                       <p className="text-xs font-semibold uppercase text-muted-foreground">
                         Filtros / Ítems utilizados
                       </p>
-                      <ul className="mt-1 space-y-1 text-sm">
+                      <ul className="mt-1 flex flex-col gap-1 text-sm">
                         {service.items.map((item) => (
                           <li key={item.id} className="flex justify-between gap-2">
                             <span>{item.description}</span>

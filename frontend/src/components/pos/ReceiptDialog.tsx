@@ -99,7 +99,7 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 text-sm">
+        <div className="flex flex-col gap-3 text-sm">
           <div className="grid grid-cols-2 gap-2">
             <span className="text-muted-foreground">Tipo</span>
             <span className="font-medium">{operationLabels[sale.operationType] ?? sale.operationType}</span>
@@ -158,13 +158,13 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
             </Table>
           </div>
 
-          <div className="space-y-1 border-t pt-2">
+          <div className="flex flex-col gap-1 border-t pt-2">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Total base</span>
               <span className="tabular-nums">{currencyFormatter.format(sale.baseTotal)}</span>
             </div>
             {sale.surchargeAmount > 0 && (
-              <div className="flex items-center justify-between text-sm text-amber-700 dark:text-amber-300">
+              <div className="flex items-center justify-between text-sm text-muted-foreground">
                 <span>Recargo tarjeta crédito (20%)</span>
                 <span className="tabular-nums">
                   {currencyFormatter.format(sale.surchargeAmount)}
@@ -177,7 +177,7 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground">Pagos</span>
             {sale.payments.map((payment) => (
               <div key={payment.id} className="flex items-center justify-between text-xs">

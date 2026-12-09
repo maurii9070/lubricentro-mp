@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { cn } from '@/lib/utils';
+
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -201,7 +203,7 @@ export function ManualAdjustmentDialog({
               <div className="rounded-md border bg-muted/40 p-3 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">{locationLabels[location]}</span>
-                  <span className={`tabular-nums ${previewIsNegative ? 'font-medium text-destructive' : ''}`}>
+                  <span className={cn('tabular-nums', previewIsNegative && 'font-medium text-destructive')}>
                     {formatAmount(currentStock)}
                     {hasValidAmount ? ` → ${formatAmount(previewStock ?? currentStock)}` : ''}
                   </span>

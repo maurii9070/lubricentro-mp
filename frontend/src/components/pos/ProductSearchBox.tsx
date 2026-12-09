@@ -166,9 +166,9 @@ export function ProductSearchBox({
                             }
                             handleAddProduct(product);
                           }}
-                          className="flex items-center justify-between gap-2"
+                          className="flex items-center gap-2 [&_[data-slot=command-item-indicator]]:hidden"
                         >
-                          <div className="flex min-w-0 flex-col">
+                          <div className="flex min-w-0 flex-1 flex-col">
                             <span className="truncate text-sm font-medium">
                               {product.code ? `${product.code} — ${product.name}` : product.name}
                             </span>
@@ -187,7 +187,7 @@ export function ProductSearchBox({
                           <div className="shrink-0 text-right text-xs">
                             {isDrumOil ? (
                               hasDrum ? (
-                                <span className="text-emerald-600">
+                                <span className="text-primary">
                                   {drumRemaining} L disponibles
                                 </span>
                               ) : (
