@@ -21,6 +21,8 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
             SELECT v FROM Vehicle v
             WHERE LOWER(REPLACE(REPLACE(v.licensePlate, '-', ''), ' ', '')) LIKE CONCAT('%', :term, '%')
                OR LOWER(REPLACE(REPLACE(COALESCE(v.brandModel, ''), '-', ''), ' ', '')) LIKE CONCAT('%', :term, '%')
+               OR LOWER(REPLACE(REPLACE(COALESCE(v.ownerName, ''), '-', ''), ' ', '')) LIKE CONCAT('%', :term, '%')
+               OR LOWER(REPLACE(REPLACE(COALESCE(v.phone, ''), '-', ''), ' ', '')) LIKE CONCAT('%', :term, '%')
             ORDER BY v.createdAt DESC, v.id DESC
             """)
     List<Vehicle> searchByTerm(@Param("term") String term);
