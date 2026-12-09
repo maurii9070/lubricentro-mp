@@ -25,6 +25,7 @@ interface PaymentSummaryCardProps {
   onUpdatePayment: (index: number, patch: Partial<PosPayment>) => void;
   onCompleteBalance: (index: number) => void;
   itemsCount: number;
+  hasInvalidQuantity?: boolean;
   isService: boolean;
   hasVehicle: boolean;
   onConfirm: () => void;
@@ -66,6 +67,7 @@ export function PaymentSummaryCard({
   onUpdatePayment,
   onCompleteBalance,
   itemsCount,
+  hasInvalidQuantity = false,
   isService,
   hasVehicle,
   onConfirm,
@@ -81,10 +83,22 @@ export function PaymentSummaryCard({
 
   const canConfirm =
     itemsCount > 0 &&
+    !hasInvalidQuantity &&
     payments.length > 0 &&
     isBalanced &&
     (!isService || hasVehicle) &&
     !confirming;
+
+  const disabledReason =
+    itemsCount === 0
+      ? 'Agregá al menos un ítem para continuar.'
+      : hasInvalidQuantity
+        ? 'Revisá las cantidades: deben ser mayores a 0.'
+        : isService && !hasVehicle
+          ? 'Seleccioná un vehículo para el service.'
+          : !isBalanced
+            ? 'Completá el monto de los pagos para que coincida con el total.'
+            : null;
 
   return (
     <div className="space-y-4 rounded-lg border p-4">
@@ -276,6 +290,9 @@ export function PaymentSummaryCard({
       >
         {confirming ? 'Registrando...' : 'Revisar operación'}
       </Button>
+      {!confirming && disabledReason && (
+        <p className="text-center text-xs text-muted-foreground">{disabledReason}</p>
+      )}
     </div>
   );
 }
