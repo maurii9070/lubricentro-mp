@@ -915,6 +915,33 @@ class SaleServiceTest {
     }
 
     @Test
+    void createSaleWithCreditShouldSkipSurchargeWhenApplyCreditSurchargeIsFalse() {
+        Product filter = product(1L, "FAP-9013", "Filtro de aceite", "Filtro de Aceite", "1000.00", 10, true, true);
+        when(productRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(filter));
+        when(oilDrumRepository.existsByProductId(1L)).thenReturn(false);
+        stubSaleSave(100L);
+        stubDetailSave();
+        stubPaymentSave();
+
+        SaleResponse response = saleService.createSale(new SaleRequest(
+                OPERATION_DATE,
+                Shift.MORNING,
+                OperationType.QUICK_SALE,
+                new BigDecimal("1000.00"),
+                null,
+                null,
+                List.of(new SaleDetailRequest(1L, null, new BigDecimal("1"), null)),
+                List.of(new SalePaymentRequest(PaymentMethod.CREDIT, new BigDecimal("1000.00"), 1)),
+                false
+        ));
+
+        assertEquals(0, new BigDecimal("1000.00").compareTo(response.baseTotal()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(response.surchargeAmount()));
+        assertEquals(0, new BigDecimal("1000.00").compareTo(response.totalCharged()));
+        assertEquals(1, response.payments().get(0).installments());
+    }
+
+    @Test
     void createSaleWithMixedPaymentsShouldApplySingleSurchargeAndAbsorbItInCredit() {
         Product filter = product(1L, "FAP-9013", "Filtro de aceite", "Filtro de Aceite", "1000.00", 10, true, true);
         when(productRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(filter));

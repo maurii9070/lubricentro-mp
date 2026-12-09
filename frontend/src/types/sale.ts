@@ -29,6 +29,7 @@ export interface SaleRequest {
   vehicleService?: VehicleServiceRequest | null;
   items: SaleDetailRequest[];
   payments: SalePaymentRequest[];
+  applyCreditSurcharge?: boolean;
 }
 
 export interface SaleDetailResponse {

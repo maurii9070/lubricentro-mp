@@ -36,6 +36,20 @@ public record SaleRequest(
         List<@Valid SaleDetailRequest> items,
 
         @NotEmpty(message = "La venta debe incluir al menos un pago.")
-        List<@Valid SalePaymentRequest> payments
+        List<@Valid SalePaymentRequest> payments,
+
+        Boolean applyCreditSurcharge
 ) {
+    public SaleRequest(
+            LocalDateTime operationDate,
+            Shift shift,
+            OperationType operationType,
+            BigDecimal baseTotal,
+            String notes,
+            VehicleServiceRequest vehicleService,
+            List<SaleDetailRequest> items,
+            List<SalePaymentRequest> payments
+    ) {
+        this(operationDate, shift, operationType, baseTotal, notes, vehicleService, items, payments, null);
+    }
 }

@@ -261,7 +261,8 @@ public class SaleService {
         boolean hasCreditPayment = request.payments()
                 .stream()
                 .anyMatch(payment -> payment != null && payment.paymentMethod() == PaymentMethod.CREDIT);
-        BigDecimal surchargeAmount = hasCreditPayment
+        boolean shouldApplySurcharge = hasCreditPayment && !Boolean.FALSE.equals(request.applyCreditSurcharge());
+        BigDecimal surchargeAmount = shouldApplySurcharge
                 ? SaleMapper.normalizeMoney(baseTotal.multiply(CREDIT_SURCHARGE_RATE))
                 : SaleMapper.normalizeMoney(BigDecimal.ZERO);
         BigDecimal totalCharged = SaleMapper.normalizeMoney(baseTotal.add(surchargeAmount));

@@ -16,6 +16,7 @@ import { useAppStore } from '@/store/useAppStore';
 import {
   calculateChargedTotal,
   calculateCreditSurcharge,
+  hasCreditPayment,
   usePosStore,
 } from '@/store/usePosStore';
 import { toast } from 'sonner';
@@ -34,6 +35,7 @@ export function PosPage() {
   const technicalNotes = usePosStore((state) => state.technicalNotes);
   const baseTotal = usePosStore((state) => state.baseTotal);
   const isTotalOverridden = usePosStore((state) => state.isTotalOverridden);
+  const applyCreditSurcharge = usePosStore((state) => state.applyCreditSurcharge);
   const payments = usePosStore((state) => state.payments);
 
   const setOperationType = usePosStore((state) => state.setOperationType);
@@ -48,6 +50,7 @@ export function PosPage() {
   const setTechnicalNotes = usePosStore((state) => state.setTechnicalNotes);
   const setBaseTotal = usePosStore((state) => state.setBaseTotal);
   const resetBaseTotal = usePosStore((state) => state.resetBaseTotal);
+  const setApplyCreditSurcharge = usePosStore((state) => state.setApplyCreditSurcharge);
   const addPayment = usePosStore((state) => state.addPayment);
   const removePayment = usePosStore((state) => state.removePayment);
   const updatePayment = usePosStore((state) => state.updatePayment);
@@ -84,14 +87,16 @@ export function PosPage() {
     [items]
   );
 
+  const creditPaymentPresent = useMemo(() => hasCreditPayment(payments), [payments]);
+
   const surchargeAmount = useMemo(
-    () => calculateCreditSurcharge(baseTotal, payments),
-    [baseTotal, payments]
+    () => calculateCreditSurcharge(baseTotal, payments, applyCreditSurcharge),
+    [baseTotal, payments, applyCreditSurcharge]
   );
 
   const chargedTotal = useMemo(
-    () => calculateChargedTotal(baseTotal, payments),
-    [baseTotal, payments]
+    () => calculateChargedTotal(baseTotal, payments, applyCreditSurcharge),
+    [baseTotal, payments, applyCreditSurcharge]
   );
 
   function handleAddProduct(product: ProductResponse) {
@@ -180,6 +185,7 @@ export function PosPage() {
           amount: payment.amount,
           installments: payment.installments,
         })),
+        applyCreditSurcharge,
       });
       toast.success('Operación registrada correctamente.');
       setReviewOpen(false);
@@ -275,6 +281,9 @@ export function PosPage() {
           surchargeAmount={surchargeAmount}
           chargedTotal={chargedTotal}
           isTotalOverridden={isTotalOverridden}
+          hasCreditPayment={creditPaymentPresent}
+          applyCreditSurcharge={applyCreditSurcharge}
+          onApplyCreditSurchargeChange={setApplyCreditSurcharge}
           onBaseTotalChange={setBaseTotal}
           onResetTotal={resetBaseTotal}
           payments={payments}
