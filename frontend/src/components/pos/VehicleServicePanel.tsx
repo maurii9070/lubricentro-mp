@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { History, Plus, Search, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Command,
   CommandGroup,
@@ -102,8 +103,11 @@ export function VehicleServicePanel({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border p-4">
-      <h3 className="text-sm font-semibold">Datos del vehículo / service</h3>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm">Datos del vehículo / service</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
 
       <div className="flex flex-col gap-2">
         <Label>Vehículo</Label>
@@ -269,6 +273,7 @@ export function VehicleServicePanel({
         onOpenChange={setHistoryOpen}
         vehicle={selectedVehicle}
       />
-    </div>
+      </CardContent>
+    </Card>
   );
 }

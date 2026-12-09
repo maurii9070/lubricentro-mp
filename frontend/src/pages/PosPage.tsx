@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import { CartItemsTable } from '@/components/pos/CartItemsTable';
@@ -289,11 +290,11 @@ export function PosPage() {
         <div className="flex flex-col flex-wrap gap-2 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <span className="whitespace-nowrap text-sm text-muted-foreground">Fecha y hora</span>
-            <input
+            <Input
               type="datetime-local"
               value={operationDate}
               onChange={(event) => setOperationDate(event.target.value)}
-              className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+              className="w-auto"
             />
           </div>
           <div className="flex gap-2">

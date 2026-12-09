@@ -247,11 +247,11 @@
 - [x] Centralizar helpers duplicados (`currencyFormatter`, `paymentLabels`, `shiftLabels`, `operationLabels`, `normalizePlate`) en `src/lib/` y eliminar `src/App.css` + assets sin uso del template Vite.
 
 #### Bloque 2B — Estandarización de componentes y formularios (Panel, POS y Cierre)
-- [ ] Envolver todos los `<SelectItem>` dentro de `<SelectGroup>` en `DashboardPage`, `DailyClosingPage`, `PaymentSummaryCard` y `table-pagination`.
-- [ ] Reemplazar controles HTML nativos y markup manual: `<select>` -> `Select` (`OpenOilDrumDialog`), `<input type="datetime-local">` -> `Input` (`PosPage`), `<input type="checkbox">` -> `Checkbox` (`PaymentSummaryCard`), barra de progreso manual -> `Progress` (`OilDrumCard`), acordeón -> `Collapsible` (`DashboardPage`), toggles manuales -> `ToggleGroup` (`MainLayout`, `OpenOilDrumDialog`, `DailyClosingPage`).
-- [ ] Usar `Card`, `Separator` y `Alert` en `PaymentSummaryCard`, `VehicleServicePanel`, `DailyClosingPage` (y dejar membrete duplicado solo para `hidden print:block`).
-- [ ] Migrar `OpenOilDrumDialog` y `DailyClosingPage` (anulación) a `<form onSubmit>` + `FieldGroup`/`Field` con validación inline.
-- [ ] Agregar `Skeleton`, `Spinner`, `Alert` con "Reintentar" y `Empty` en `DashboardPage` (eliminando flash de empty states falsos y agregando loading al botón "Abrir Tambor Nuevo") y `DailyClosingPage`.
+- [x] Envolver todos los `<SelectItem>` dentro de `<SelectGroup>` en `DashboardPage`, `DailyClosingPage`, `PaymentSummaryCard` y `table-pagination`.
+- [x] Reemplazar controles HTML nativos y markup manual: `<select>` -> `Select` (`OpenOilDrumDialog`), `<input type="datetime-local">` -> `Input` (`PosPage`), `<input type="checkbox">` -> `Checkbox` (`PaymentSummaryCard`), barra de progreso manual -> `Progress` (`OilDrumCard`), acordeón -> `Collapsible` (`DashboardPage`), toggles manuales -> `ToggleGroup` (`MainLayout`, `OpenOilDrumDialog`, `DailyClosingPage`).
+- [x] Usar `Card`, `Separator` y `Alert` en `PaymentSummaryCard`, `VehicleServicePanel`, `DailyClosingPage` (y dejar membrete duplicado solo para `hidden print:block`).
+- [x] Migrar `OpenOilDrumDialog` y `DailyClosingPage` (anulación) a `<form onSubmit>` + `FieldGroup`/`Field` con validación inline.
+- [x] Agregar `Skeleton`, `Spinner`, `Alert` con "Reintentar" y `Empty` en `DashboardPage` (eliminando flash de empty states falsos y agregando loading al botón "Abrir Tambor Nuevo") y `DailyClosingPage`.
 
 #### Bloque 2C — Estandarización de componentes y formularios (Inventario y Vehículos)
 - [ ] Envolver todos los `<SelectItem>` dentro de `<SelectGroup>` en `InventoryPage`, `ProductFormDialog`, `PurchaseEntryDialog`, `TransferStockDialog`, `ManualAdjustmentDialog` y `StockMovementsSheet`.

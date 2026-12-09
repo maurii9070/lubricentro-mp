@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 
 import type { OilDrumResponse } from '@/types/oilDrum';
 
@@ -21,16 +22,16 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
 
   const percentage = Math.max(0, Math.min(100, drum.remainingPercentage));
 
-  let barColor = 'bg-emerald-500';
+  let indicatorColor = 'bg-success';
   let levelLabel = 'Nivel normal';
   let critical = false;
 
   if (percentage < 15) {
-    barColor = 'bg-red-500';
+    indicatorColor = 'bg-destructive';
     levelLabel = 'Nivel crítico';
     critical = true;
   } else if (percentage <= 40) {
-    barColor = 'bg-amber-500';
+    indicatorColor = 'bg-warning';
     levelLabel = 'Nivel medio';
   }
 
@@ -50,12 +51,11 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
           <span className="font-medium">{percentage.toFixed(1)}%</span>
         </div>
 
-        <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
-          <div
-            className={`h-full transition-all ${barColor}`}
-            style={{ width: `${percentage}%` }}
-          />
-        </div>
+        <Progress
+          value={percentage}
+          trackClassName="h-3"
+          indicatorClassName={indicatorColor}
+        />
 
         <p className="text-xs text-muted-foreground">{levelLabel}</p>
         {critical && (

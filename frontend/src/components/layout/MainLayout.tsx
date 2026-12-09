@@ -9,8 +9,8 @@ import {
   Wallet,
 } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAppStore } from '@/store/useAppStore';
 
 const APP_NAME = 'Lubricentro MP';
@@ -53,24 +53,25 @@ export function MainLayout() {
           <span className="text-xs font-medium uppercase text-muted-foreground">
             Turno activo
           </span>
-          <div className="flex gap-2">
-            <Button
-              variant={currentShift === 'MORNING' ? 'default' : 'outline'}
-              size="sm"
-              className="flex-1"
-              onClick={() => setCurrentShift('MORNING')}
-            >
+          <ToggleGroup
+            value={[currentShift]}
+            onValueChange={(values) => {
+              const next = values[0];
+              if (next === 'MORNING' || next === 'AFTERNOON') {
+                setCurrentShift(next);
+              }
+            }}
+            variant="outline"
+            size="sm"
+            className="w-full"
+          >
+            <ToggleGroupItem value="MORNING" className="flex-1">
               Turno Mañana
-            </Button>
-            <Button
-              variant={currentShift === 'AFTERNOON' ? 'default' : 'outline'}
-              size="sm"
-              className="flex-1"
-              onClick={() => setCurrentShift('AFTERNOON')}
-            >
+            </ToggleGroupItem>
+            <ToggleGroupItem value="AFTERNOON" className="flex-1">
               Turno Tarde
-            </Button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
 
         <Separator />

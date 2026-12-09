@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 
 import type { Installments, PaymentMethod } from '@/types/common';
 import type { PosPayment } from '@/store/usePosStore';
@@ -98,8 +102,11 @@ export function PaymentSummaryCard({
             : null;
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
-      <h3 className="text-sm font-semibold">Totales y pagos</h3>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm">Totales y pagos</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
 
       <div className="space-y-2">
         <div className="flex items-center justify-between text-sm">
@@ -141,15 +148,16 @@ export function PaymentSummaryCard({
                   : 'text-muted-foreground'
               }`}
             >
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="credit-surcharge-checkbox"
                   checked={applyCreditSurcharge}
-                  onChange={(event) => onApplyCreditSurchargeChange(event.target.checked)}
-                  className="h-4 w-4 rounded border-input accent-primary"
+                  onCheckedChange={(checked) => onApplyCreditSurchargeChange(checked === true)}
                 />
-                <span>Recargo tarjeta crédito (20%)</span>
-              </label>
+                <Label htmlFor="credit-surcharge-checkbox" className="cursor-pointer font-normal">
+                  Recargo tarjeta crédito (20%)
+                </Label>
+              </div>
               <span className="font-medium tabular-nums">
                 {currencyFormatter.format(surchargeAmount)}
               </span>
@@ -162,7 +170,8 @@ export function PaymentSummaryCard({
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t pt-2 text-sm font-semibold">
+        <Separator />
+        <div className="flex items-center justify-between text-sm font-semibold">
           <span>Total a cobrar</span>
           <span className="tabular-nums">{currencyFormatter.format(chargedTotal)}</span>
         </div>
@@ -195,11 +204,13 @@ export function PaymentSummaryCard({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {PAYMENT_METHOD_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
+                    <SelectGroup>
+                      {PAYMENT_METHOD_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
 
@@ -232,11 +243,13 @@ export function PaymentSummaryCard({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {INSTALLMENT_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
+                      <SelectGroup>
+                        {INSTALLMENT_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     </SelectContent>
                   </Select>
                 </div>
@@ -265,19 +278,15 @@ export function PaymentSummaryCard({
         })}
       </div>
 
-      <div
-        className={`rounded-md p-3 text-sm font-medium ${
-          isBalanced
-            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-            : 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300'
-        }`}
-      >
-        {isBalanced
-          ? `Pagos completos (${currencyFormatter.format(paymentsTotal)})`
-          : difference > 0
-            ? `Faltan ${currencyFormatter.format(difference)}`
-            : `Sobran ${currencyFormatter.format(Math.abs(difference))}`}
-      </div>
+      <Alert variant={isBalanced ? 'default' : 'destructive'}>
+        <AlertDescription>
+          {isBalanced
+            ? `Pagos completos (${currencyFormatter.format(paymentsTotal)})`
+            : difference > 0
+              ? `Faltan ${currencyFormatter.format(difference)}`
+              : `Sobran ${currencyFormatter.format(Math.abs(difference))}`}
+        </AlertDescription>
+      </Alert>
 
       <Button
         type="button"
@@ -290,6 +299,7 @@ export function PaymentSummaryCard({
       {!confirming && disabledReason && (
         <p className="text-center text-xs text-muted-foreground">{disabledReason}</p>
       )}
-    </div>
+      </CardContent>
+    </Card>
   );
 }

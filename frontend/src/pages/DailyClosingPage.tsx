@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { Check, ChevronLeft, ChevronRight, Copy, Printer } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { AlertCircle, Check, ChevronLeft, ChevronRight, Copy, Printer, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { ClosingSalesTable } from '@/components/closing/ClosingSalesTable';
@@ -296,44 +301,64 @@ export function DailyClosingPage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 md:w-56">
+        <div className="flex flex-col gap-2">
           <Label>Turno</Label>
-          <Select
-            value={shiftFilter}
-            onValueChange={(value) => setShiftFilter(value as 'ALL' | 'MORNING' | 'AFTERNOON')}
-            items={[
-              { value: 'ALL', label: 'Todo el día' },
-              { value: 'MORNING', label: 'Turno Mañana' },
-              { value: 'AFTERNOON', label: 'Turno Tarde' },
-            ]}
+          <ToggleGroup
+            value={[shiftFilter]}
+            onValueChange={(values) => {
+              const next = values[0];
+              if (next === 'ALL' || next === 'MORNING' || next === 'AFTERNOON') {
+                setShiftFilter(next);
+              }
+            }}
+            variant="outline"
+            size="sm"
           >
-            <SelectTrigger className="h-8 w-full box-border">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todo el día</SelectItem>
-              <SelectItem value="MORNING">Turno Mañana</SelectItem>
-              <SelectItem value="AFTERNOON">Turno Tarde</SelectItem>
-            </SelectContent>
-          </Select>
+            <ToggleGroupItem value="ALL">Todo el día</ToggleGroupItem>
+            <ToggleGroupItem value="MORNING">Turno Mañana</ToggleGroupItem>
+            <ToggleGroupItem value="AFTERNOON">Turno Tarde</ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
       {loading ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Cargando cierre de caja...</p>
-      ) : error ? (
-        <div className="flex flex-col items-start gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
-          <span>{error}</span>
-          <Button variant="outline" size="sm" onClick={() => void loadReport()}>
-            Reintentar
-          </Button>
+        <div className="grid gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Card key={index}>
+              <CardHeader>
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-7 w-36" />
+              </CardHeader>
+            </Card>
+          ))}
         </div>
+      ) : error ? (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertTitle>Error al cargar el cierre</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={() => void loadReport()}>
+              Reintentar
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : !report ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Sin datos.</p>
+        <Empty className="border bg-background">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Wallet />
+            </EmptyMedia>
+            <EmptyTitle>Sin datos</EmptyTitle>
+            <EmptyDescription>
+              No hay información disponible para la fecha seleccionada.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
-          {/* Encabezado del cierre */}
-          <div className="rounded-lg border bg-background p-4 print:border-0 print:p-0">
+          {/* Encabezado del cierre (solo impresión) */}
+          <div className="hidden print:block">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -498,38 +523,66 @@ export function DailyClosingPage() {
         </>
       )}
 
-      <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
+      <AlertDialog
+        open={cancelOpen}
+        onOpenChange={(open) => {
+          setCancelOpen(open);
+          if (!open) {
+            setCancelReason('');
+          }
+        }}
+      >
         <AlertDialogContent className="sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Anular operación</AlertDialogTitle>
-            <AlertDialogDescription>
-              {cancelTarget
-                ? `Vas a anular la operación #${cancelTarget.saleId}. Se devolverán filtros y litros al stock.`
-                : 'Anular operación'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <form
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              if (!cancelReason.trim()) {
+                return;
+              }
+              void handleCancel();
+            }}
+            className="flex flex-col gap-4"
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>Anular operación</AlertDialogTitle>
+              <AlertDialogDescription>
+                {cancelTarget
+                  ? `Vas a anular la operación #${cancelTarget.saleId}. Se devolverán filtros y litros al stock.`
+                  : 'Anular operación'}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
 
-          <div className="space-y-2">
-            <Label htmlFor="cancel-reason">Motivo de anulación *</Label>
-            <Textarea
-              id="cancel-reason"
-              value={cancelReason}
-              onChange={(event) => setCancelReason(event.target.value)}
-              placeholder="Ej. Error de carga, cliente desistió"
-              rows={3}
-            />
-          </div>
+            <FieldGroup>
+              <Field data-invalid={!cancelReason.trim() ? true : undefined}>
+                <FieldLabel htmlFor="cancel-reason">Motivo de anulación *</FieldLabel>
+                <Textarea
+                  id="cancel-reason"
+                  value={cancelReason}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                  placeholder="Ej. Error de carga, cliente desistió"
+                  rows={3}
+                  aria-invalid={!cancelReason.trim()}
+                />
+                {!cancelReason.trim() && (
+                  <FieldError>Ingresá un motivo para confirmar la anulación.</FieldError>
+                )}
+              </Field>
+            </FieldGroup>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancelling}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={handleCancel}
-              disabled={cancelling || !cancelReason.trim()}
-            >
-              {cancelling ? 'Anulando...' : 'Confirmar anulación'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
+            <AlertDialogFooter>
+              <AlertDialogCancel type="button" disabled={cancelling}>
+                Cancelar
+              </AlertDialogCancel>
+              <AlertDialogAction
+                type="submit"
+                variant="destructive"
+                disabled={cancelling || !cancelReason.trim()}
+              >
+                {cancelling && <Spinner data-icon="inline-start" />}
+                {cancelling ? 'Anulando...' : 'Confirmar anulación'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </form>
         </AlertDialogContent>
       </AlertDialog>
     </div>
