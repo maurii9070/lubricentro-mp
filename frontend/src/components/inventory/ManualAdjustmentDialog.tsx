@@ -1,13 +1,25 @@
 import { useEffect, useState } from 'react';
 
+import { cn } from '@/lib/utils';
+
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 import { Minus, Plus } from 'lucide-react';
 
+import { listOpenOilDrums } from '@/api/oilDrumApi';
 import { registerManualAdjustment } from '@/api/stockMovementApi';
 import { isLooseOilCategory } from '@/constants/categories';
 import { toast } from 'sonner';
@@ -42,6 +54,7 @@ export function ManualAdjustmentDialog({
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [drumLiters, setDrumLiters] = useState<number | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -49,8 +62,19 @@ export function ManualAdjustmentDialog({
       setOperation('add');
       setAmount('');
       setReason('');
+      setDrumLiters(null);
+      if (product && isLooseOilCategory(product.categoryName)) {
+        void listOpenOilDrums()
+          .then((drums) => {
+            const total = drums
+              .filter((d) => d.productId === product.id)
+              .reduce((acc, d) => acc + d.remainingLiters, 0);
+            setDrumLiters(total);
+          })
+          .catch(() => setDrumLiters(null));
+      }
     }
-  }, [open]);
+  }, [open, product]);
 
   const isDrumLocation = location === 'OPEN_DRUM';
   const parsedAmount = Number(amount.replace(',', '.'));
@@ -68,7 +92,8 @@ export function ManualAdjustmentDialog({
     });
   }
 
-  async function handleSubmit() {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!product) return;
     if (!reason.trim()) {
       toast.error('El motivo del ajuste es obligatorio.');
@@ -115,103 +140,124 @@ export function ManualAdjustmentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label>Ubicación</Label>
-            <Select
-              value={location}
-              onValueChange={(value) => setLocation(value as StockLocation)}
-              items={[
-                { value: 'LOCAL', label: 'Mostrador' },
-                { value: 'WAREHOUSE', label: 'Depósito' },
-                ...(isDrum ? [{ value: 'OPEN_DRUM', label: 'Tambor abierto (litros)' }] : []),
-              ]}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="LOCAL">Mostrador</SelectItem>
-                <SelectItem value="WAREHOUSE">Depósito</SelectItem>
-                {isDrum && <SelectItem value="OPEN_DRUM">Tambor abierto (litros)</SelectItem>}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Operación</Label>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant={operation === 'add' ? 'default' : 'outline'}
-                onClick={() => setOperation('add')}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Ubicación</FieldLabel>
+              <Select
+                value={location}
+                onValueChange={(value) => setLocation(value as StockLocation)}
+                items={[
+                  { value: 'LOCAL', label: 'Mostrador' },
+                  { value: 'WAREHOUSE', label: 'Depósito' },
+                  ...(isDrum ? [{ value: 'OPEN_DRUM', label: 'Tambor abierto (litros)' }] : []),
+                ]}
               >
-                <Plus className="size-4" />
-                Sumar
-              </Button>
-              <Button
-                type="button"
-                variant={operation === 'subtract' ? 'default' : 'outline'}
-                onClick={() => setOperation('subtract')}
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="LOCAL">Mostrador</SelectItem>
+                    <SelectItem value="WAREHOUSE">Depósito</SelectItem>
+                    {isDrum && <SelectItem value="OPEN_DRUM">Tambor abierto (litros)</SelectItem>}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel>Operación</FieldLabel>
+              <ToggleGroup
+                value={[operation]}
+                onValueChange={(values) => {
+                  const next = values[0] as AdjustmentOperation | undefined;
+                  if (next) setOperation(next);
+                }}
+                variant="outline"
+                className="grid w-full grid-cols-2"
               >
-                <Minus className="size-4" />
-                Restar
-              </Button>
-            </div>
-          </div>
+                <ToggleGroupItem
+                  value="add"
+                  className="w-full data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
+                >
+                  <Plus data-icon="inline-start" />
+                  Sumar
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="subtract"
+                  className="w-full data-pressed:border-destructive/40 data-pressed:bg-destructive/15 data-pressed:text-destructive"
+                >
+                  <Minus data-icon="inline-start" />
+                  Restar
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </Field>
 
-          <div className="space-y-2">
-            <Label htmlFor="adjustment-amount">
-              Cantidad {isDrumLocation ? '(litros)' : '(unidades)'} *
-            </Label>
-            <Input
-              id="adjustment-amount"
-              type="text"
-              inputMode={isDrumLocation ? 'decimal' : 'numeric'}
-              placeholder={isDrumLocation ? 'Ej. 5,50' : 'Ej. 3'}
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="adjustment-amount">
+                Cantidad {isDrumLocation ? '(litros)' : '(unidades)'} *
+              </FieldLabel>
+              <Input
+                id="adjustment-amount"
+                type="text"
+                inputMode={isDrumLocation ? 'decimal' : 'numeric'}
+                placeholder={isDrumLocation ? 'Ej. 5,50' : 'Ej. 3'}
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+              />
+            </Field>
 
-          {isDrumLocation ? (
-            <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-              El ajuste se aplica a los litros del tambor abierto de este producto.
-            </p>
-          ) : (
-            <div className="rounded-md border bg-muted/40 p-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{locationLabels[location]}</span>
-                <span className={`tabular-nums ${previewIsNegative ? 'font-medium text-destructive' : ''}`}>
-                  {formatAmount(currentStock)}
-                  {hasValidAmount ? ` → ${formatAmount(previewStock ?? currentStock)}` : ''}
-                </span>
+            {isDrumLocation ? (
+              <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Tambor abierto</span>
+                  <span className="tabular-nums">
+                    {drumLiters != null ? `${formatAmount(drumLiters)} L` : 'Sin tambor abierto'}
+                  </span>
+                </div>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">{locationLabels[location]}</span>
+                  <span className={cn('tabular-nums', previewIsNegative && 'font-medium text-destructive')}>
+                    {formatAmount(currentStock)}
+                    {hasValidAmount ? ` → ${formatAmount(previewStock ?? currentStock)}` : ''}
+                  </span>
+                </div>
+              </div>
+            )}
 
-          <div className="space-y-2">
-            <Label htmlFor="adjustment-reason">Motivo *</Label>
-            <Input
-              id="adjustment-reason"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              placeholder="Ej. Conteo físico, merma, rotura"
-            />
-          </div>
-        </div>
+            <Field>
+              <FieldLabel htmlFor="adjustment-reason">Motivo *</FieldLabel>
+              <Input
+                id="adjustment-reason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="Ej. Conteo físico, merma, rotura"
+              />
+            </Field>
+          </FieldGroup>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={submitting || !hasValidAmount || !reason.trim() || previewIsNegative}
-          >
-            {submitting ? 'Registrando...' : 'Registrar ajuste'}
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={submitting}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              disabled={submitting || !hasValidAmount || !reason.trim() || previewIsNegative}
+            >
+              {submitting ? <Spinner data-icon="inline-start" /> : null}
+              {submitting ? 'Registrando...' : 'Registrar ajuste'}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

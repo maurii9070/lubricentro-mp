@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { Toaster } from '@/components/ui/sonner';
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -18,6 +18,7 @@ function App() {
           <Route path="inventario" element={<InventoryPage />} />
           <Route path="vehiculos" element={<VehiclesPage />} />
           <Route path="cierre-caja" element={<DailyClosingPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
       <Toaster richColors position="top-right" />

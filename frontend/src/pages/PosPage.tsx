@@ -1,6 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Trash2 } from 'lucide-react';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import { CartItemsTable } from '@/components/pos/CartItemsTable';
@@ -58,21 +71,32 @@ export function PosPage() {
   const resetPos = usePosStore((state) => state.resetPos);
 
   const currentShift = useAppStore((state) => state.currentShift);
-  const setCurrentShift = useAppStore((state) => state.setCurrentShift);
 
   const [openDrums, setOpenDrums] = useState<OilDrumResponse[]>([]);
+  const [drumsError, setDrumsError] = useState<string | null>(null);
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [receiptSale, setReceiptSale] = useState<SaleResponse | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
 
-  useEffect(() => {
-    void listOpenOilDrums()
-      .then(setOpenDrums)
-      .catch(() => {
-        /* ignore */
-      });
+  const loadOpenDrums = useCallback(async () => {
+    setDrumsError(null);
+    try {
+      const drums = await listOpenOilDrums();
+      setOpenDrums(drums);
+    } catch (error) {
+      setDrumsError(
+        error instanceof Error
+          ? error.message
+          : 'No se pudieron cargar los tambores abiertos.'
+      );
+    }
   }, []);
+
+  useEffect(() => {
+    void loadOpenDrums();
+  }, [loadOpenDrums]);
 
   const openDrumsByProduct = useMemo(() => {
     const map = new Map<number, number>();
@@ -140,9 +164,18 @@ export function PosPage() {
     });
   }
 
+  const hasInvalidQuantity = useMemo(
+    () => items.some((item) => item.quantity <= 0),
+    [items]
+  );
+
   function handleConfirm() {
     if (items.length === 0) {
       toast.error('Agregá al menos un ítem.');
+      return;
+    }
+    if (hasInvalidQuantity) {
+      toast.error('Todas las cantidades deben ser mayores a 0.');
       return;
     }
     if (operationType === 'SERVICE' && !selectedVehicle) {
@@ -201,13 +234,49 @@ export function PosPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Mostrador / Ventas</h1>
-        <p className="text-sm text-muted-foreground">
-          Registro de ventas rápidas y services de vehículos.
-        </p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Mostrador / Ventas</h1>
+          <p className="text-sm text-muted-foreground">
+            Registro de ventas rápidas y services de vehículos.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={items.length === 0 && !selectedVehicle && !isTotalOverridden}
+          onClick={() => {
+            if (items.length > 0) {
+              setClearDialogOpen(true);
+            } else {
+              resetPos();
+            }
+          }}
+        >
+          <Trash2 data-icon="inline-start" />
+          Limpiar venta
+        </Button>
       </div>
+
+      {drumsError && (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertTitle>Error al cargar tambores abiertos</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{drumsError}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void loadOpenDrums()}
+            >
+              Reintentar
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="flex flex-col flex-wrap gap-4 rounded-lg border bg-background p-4 md:flex-row md:items-center md:justify-between">
         <Tabs value={operationType} onValueChange={(value) => setOperationType(value as 'QUICK_SALE' | 'SERVICE')}>
@@ -220,34 +289,18 @@ export function PosPage() {
         <div className="flex flex-col flex-wrap gap-2 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <span className="whitespace-nowrap text-sm text-muted-foreground">Fecha y hora</span>
-            <input
+            <Input
               type="datetime-local"
               value={operationDate}
               onChange={(event) => setOperationDate(event.target.value)}
-              className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+              className="w-auto"
             />
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant={currentShift === 'MORNING' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setCurrentShift('MORNING')}
-            >
-              Turno Mañana
-            </Button>
-            <Button
-              variant={currentShift === 'AFTERNOON' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setCurrentShift('AFTERNOON')}
-            >
-              Turno Tarde
-            </Button>
           </div>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
           <ProductSearchBox
             openDrumsByProduct={openDrumsByProduct}
             onAddProduct={handleAddProduct}
@@ -274,7 +327,7 @@ export function PosPage() {
           )}
         </div>
 
-        <div className="lg:mt-16">
+        <div className="lg:sticky lg:top-6 lg:self-start">
           <PaymentSummaryCard
           subtotal={subtotal}
           baseTotal={baseTotal}
@@ -292,6 +345,7 @@ export function PosPage() {
           onUpdatePayment={updatePayment}
           onCompleteBalance={completeBalance}
           itemsCount={items.length}
+          hasInvalidQuantity={hasInvalidQuantity}
           isService={operationType === 'SERVICE'}
           hasVehicle={selectedVehicle != null}
           onConfirm={handleConfirm}
@@ -324,6 +378,29 @@ export function PosPage() {
         onOpenChange={setReceiptOpen}
         sale={receiptSale}
       />
+
+      <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Limpiar la venta actual?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se quitarán todos los ítems del carrito, el vehículo seleccionado y los pagos cargados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                resetPos();
+                setClearDialogOpen(false);
+              }}
+            >
+              Limpiar venta
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

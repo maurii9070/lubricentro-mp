@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { Copy, Printer } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { AlertCircle, Check, ChevronLeft, ChevronRight, Copy, Printer, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { ClosingSalesTable } from '@/components/closing/ClosingSalesTable';
@@ -30,15 +35,8 @@ import type {
   DrumConsumptionResponse,
   DrumPriceTypeConsumptionResponse,
 } from '@/types/report';
+import { paymentLabels, shiftLabels } from '@/lib/labels';
 import type { PaymentMethod, Shift } from '@/types/common';
-
-const paymentLabels: Record<PaymentMethod, string> = {
-  CASH: 'Efectivo',
-  TRANSFER: 'Transferencia',
-  DEBIT: 'Débito',
-  CREDIT: 'Crédito',
-  QR: 'QR',
-};
 
 const paymentOrder: PaymentMethod[] = ['CASH', 'TRANSFER', 'DEBIT', 'CREDIT', 'QR'];
 
@@ -46,12 +44,6 @@ const priceTypeLabels: Record<string, string> = {
   PARTICULAR: 'Particular',
   SERVICE: 'Service',
   UNCLASSIFIED: 'Sin clasificar',
-};
-
-const shiftLabels: Record<string, string> = {
-  ALL: 'Todo el día',
-  MORNING: 'Turno Mañana',
-  AFTERNOON: 'Turno Tarde',
 };
 
 const allShifts: Shift[] = ['MORNING', 'AFTERNOON'];
@@ -150,24 +142,46 @@ export function DailyClosingPage() {
   const [shiftFilter, setShiftFilter] = useState<'ALL' | 'MORNING' | 'AFTERNOON'>('ALL');
   const [report, setReport] = useState<DailyClosingReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [generatedAt, setGeneratedAt] = useState('');
+  const [copied, setCopied] = useState(false);
+  const requestIdRef = useRef(0);
 
   const [cancelTarget, setCancelTarget] = useState<DailyClosingOperationResponse | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
+  function shiftDate(baseDate: string, days: number): string {
+    const parsed = new Date(`${baseDate || todayIso()}T12:00:00`);
+    parsed.setDate(parsed.getDate() + days);
+    const year = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, '0');
+    const day = String(parsed.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   async function loadReport() {
+    if (!date) return;
+    const requestId = ++requestIdRef.current;
     setLoading(true);
+    setError(null);
     try {
       const shift = shiftFilter === 'ALL' ? undefined : (shiftFilter as Shift);
       const data = await getDailyClosingReport(date, shift);
+      if (requestId !== requestIdRef.current) return;
       setReport(data);
       setGeneratedAt(new Date().toLocaleString('es-AR'));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo cargar el cierre de caja.');
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      const message = err instanceof Error ? err.message : 'No se pudo cargar el cierre de caja.';
+      setReport(null);
+      setError(message);
+      toast.error(message);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }
 
@@ -210,6 +224,8 @@ export function DailyClosingPage() {
     }
     try {
       await navigator.clipboard.writeText(buildWhatsAppText(report, shiftFilter));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
       toast.success('Resumen copiado al portapapeles.');
     } catch {
       toast.error('No se pudo copiar el resumen.');
@@ -219,7 +235,7 @@ export function DailyClosingPage() {
   const totalOperations = (report?.completedSalesCount ?? 0) + (report?.completedServicesCount ?? 0);
 
   return (
-    <div className="space-y-6 print:space-y-4">
+    <div className="flex flex-col gap-6 print:gap-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Cierre de Caja</h1>
@@ -233,59 +249,115 @@ export function DailyClosingPage() {
             onClick={() => window.print()}
             disabled={!report || loading}
           >
-            <Printer className="size-4" />
+            <Printer data-icon="inline-start" />
             Imprimir / Guardar PDF
           </Button>
           <Button onClick={handleCopyWhatsApp} disabled={!report || loading}>
-            <Copy className="size-4" />
-            Copiar Resumen para WhatsApp
+            {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
+            {copied ? 'Copiado' : 'Copiar Resumen para WhatsApp'}
           </Button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:items-start md:gap-4 print:hidden">
-        <div className="space-y-2 md:w-44">
+      <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:items-start md:gap-6 print:hidden">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="closing-date">Fecha</Label>
-          <Input
-            id="closing-date"
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            className="h-8 box-border"
-          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setDate(shiftDate(date, -1))}
+              aria-label="Día anterior"
+              title="Día anterior"
+            >
+              <ChevronLeft />
+            </Button>
+            <Input
+              id="closing-date"
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              className="h-8 w-40 box-border"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setDate(shiftDate(date, 1))}
+              aria-label="Día siguiente"
+              title="Día siguiente"
+            >
+              <ChevronRight />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDate(todayIso())}
+              disabled={date === todayIso()}
+            >
+              Hoy
+            </Button>
+          </div>
         </div>
 
-        <div className="space-y-2 md:w-56">
+        <div className="flex flex-col gap-2">
           <Label>Turno</Label>
-          <Select
-            value={shiftFilter}
-            onValueChange={(value) => setShiftFilter(value as 'ALL' | 'MORNING' | 'AFTERNOON')}
-            items={[
-              { value: 'ALL', label: 'Todo el día' },
-              { value: 'MORNING', label: 'Turno Mañana' },
-              { value: 'AFTERNOON', label: 'Turno Tarde' },
-            ]}
+          <ToggleGroup
+            value={[shiftFilter]}
+            onValueChange={(values) => {
+              const next = values[0];
+              if (next === 'ALL' || next === 'MORNING' || next === 'AFTERNOON') {
+                setShiftFilter(next);
+              }
+            }}
+            variant="outline"
           >
-            <SelectTrigger className="h-8 w-full box-border">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todo el día</SelectItem>
-              <SelectItem value="MORNING">Turno Mañana</SelectItem>
-              <SelectItem value="AFTERNOON">Turno Tarde</SelectItem>
-            </SelectContent>
-          </Select>
+            <ToggleGroupItem value="ALL">Todo el día</ToggleGroupItem>
+            <ToggleGroupItem value="MORNING">Turno Mañana</ToggleGroupItem>
+            <ToggleGroupItem value="AFTERNOON">Turno Tarde</ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
       {loading ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Cargando cierre de caja...</p>
+        <div className="grid gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Card key={index}>
+              <CardHeader>
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-7 w-36" />
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+      ) : error ? (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertTitle>Error al cargar el cierre</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={() => void loadReport()}>
+              Reintentar
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : !report ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Sin datos.</p>
+        <Empty className="border bg-background">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Wallet />
+            </EmptyMedia>
+            <EmptyTitle>Sin datos</EmptyTitle>
+            <EmptyDescription>
+              No hay información disponible para la fecha seleccionada.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
-          {/* Encabezado del cierre */}
-          <div className="rounded-lg border bg-background p-4 print:border-0 print:p-0">
+          {/* Encabezado del cierre (solo impresión) */}
+          <div className="hidden print:block">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -324,7 +396,7 @@ export function DailyClosingPage() {
                   {report.completedServicesCount} services)
                 </p>
                 {report.surchargeTotal > 0 && (
-                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                  <p className="text-xs text-muted-foreground">
                     Incluye {formatCurrency(report.surchargeTotal)} de recargo por tarjeta de crédito.
                   </p>
                 )}
@@ -350,7 +422,7 @@ export function DailyClosingPage() {
           </div>
 
           {/* Ventas por turno */}
-          <div className="space-y-5">
+          <div className="flex flex-col gap-5">
             <div>
               <h2 className="text-lg font-semibold tracking-tight">Ventas del día</h2>
               <p className="text-sm text-muted-foreground">
@@ -361,7 +433,7 @@ export function DailyClosingPage() {
             {visibleShifts(shiftFilter).map((shift) => {
               const operations = operationsForShift(report, shift);
               return (
-                <section key={shift} className="space-y-2">
+                <section key={shift} className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="text-base font-semibold">{shiftLabels[shift]}</h3>
                     <p className="text-xs text-muted-foreground">
@@ -375,7 +447,7 @@ export function DailyClosingPage() {
           </div>
 
           {/* Consumo de tambores */}
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold tracking-tight">Litros descontados de tambores</h2>
             {report.drumConsumption.length === 0 ? (
               <Card className="print:shadow-none">
@@ -401,7 +473,7 @@ export function DailyClosingPage() {
           </div>
 
           {/* Ventas de tambores por tarifa */}
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold tracking-tight">Ventas de tambores por tarifa</h2>
             {report.drumPriceTypeConsumption.length === 0 ? (
               <Card className="print:shadow-none">
@@ -450,37 +522,66 @@ export function DailyClosingPage() {
         </>
       )}
 
-      <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
+      <AlertDialog
+        open={cancelOpen}
+        onOpenChange={(open) => {
+          setCancelOpen(open);
+          if (!open) {
+            setCancelReason('');
+          }
+        }}
+      >
         <AlertDialogContent className="sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Anular operación</AlertDialogTitle>
-            <AlertDialogDescription>
-              {cancelTarget
-                ? `Vas a anular la operación #${cancelTarget.saleId}. Se devolverán filtros y litros al stock.`
-                : 'Anular operación'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <form
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              if (!cancelReason.trim()) {
+                return;
+              }
+              void handleCancel();
+            }}
+            className="flex flex-col gap-4"
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>Anular operación</AlertDialogTitle>
+              <AlertDialogDescription>
+                {cancelTarget
+                  ? `Vas a anular la operación #${cancelTarget.saleId}. Se devolverán filtros y litros al stock.`
+                  : 'Anular operación'}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
 
-          <div className="space-y-2">
-            <Label htmlFor="cancel-reason">Motivo de anulación *</Label>
-            <Textarea
-              id="cancel-reason"
-              value={cancelReason}
-              onChange={(event) => setCancelReason(event.target.value)}
-              placeholder="Ej. Error de carga, cliente desistió"
-              rows={3}
-            />
-          </div>
+            <FieldGroup>
+              <Field data-invalid={!cancelReason.trim() ? true : undefined}>
+                <FieldLabel htmlFor="cancel-reason">Motivo de anulación *</FieldLabel>
+                <Textarea
+                  id="cancel-reason"
+                  value={cancelReason}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                  placeholder="Ej. Error de carga, cliente desistió"
+                  rows={3}
+                  aria-invalid={!cancelReason.trim()}
+                />
+                {!cancelReason.trim() && (
+                  <FieldError>Ingresá un motivo para confirmar la anulación.</FieldError>
+                )}
+              </Field>
+            </FieldGroup>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancelling}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleCancel}
-              disabled={cancelling || !cancelReason.trim()}
-            >
-              {cancelling ? 'Anulando...' : 'Confirmar anulación'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
+            <AlertDialogFooter>
+              <AlertDialogCancel type="button" disabled={cancelling}>
+                Cancelar
+              </AlertDialogCancel>
+              <AlertDialogAction
+                type="submit"
+                variant="destructive"
+                disabled={cancelling || !cancelReason.trim()}
+              >
+                {cancelling && <Spinner data-icon="inline-start" />}
+                {cancelling ? 'Anulando...' : 'Confirmar anulación'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </form>
         </AlertDialogContent>
       </AlertDialog>
     </div>

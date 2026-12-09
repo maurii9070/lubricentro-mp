@@ -2,7 +2,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-import type { OperationType, PaymentMethod, Shift } from '@/types/common';
+import { formatDateTime } from '@/lib/closing';
+
+import type { OperationType, Shift } from '@/types/common';
 import type { PosCartItem, PosPayment } from '@/store/usePosStore';
 import type { VehicleResponse } from '@/types/vehicle';
 
@@ -25,31 +27,11 @@ interface ReviewSaleDialogProps {
   confirming: boolean;
 }
 
-const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  CASH: 'Efectivo',
-  TRANSFER: 'Transferencia',
-  DEBIT: 'Débito',
-  CREDIT: 'Crédito',
-  QR: 'QR',
-};
-
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
-
-const shiftLabels: Record<Shift, string> = {
-  MORNING: 'Turno Mañana',
-  AFTERNOON: 'Turno Tarde',
-};
-
-const operationLabels: Record<OperationType, string> = {
-  QUICK_SALE: 'Venta rápida',
-  SERVICE: 'Service de vehículo',
-};
+import { currencyFormatter } from '@/lib/currency';
+import { operationLabels, paymentLabels, shiftLabels } from '@/lib/labels';
 
 function describePayment(payment: PosPayment): string {
-  const label = PAYMENT_METHOD_LABELS[payment.paymentMethod];
+  const label = paymentLabels[payment.paymentMethod];
   if (payment.paymentMethod === 'CREDIT' && payment.installments) {
     return `${label} · ${payment.installments} ${
       payment.installments === 1 ? 'cuota' : 'cuotas'
@@ -86,14 +68,16 @@ export function ReviewSaleDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 text-sm">
+        <div className="flex flex-col gap-4 text-sm">
           <div className="grid grid-cols-2 gap-2">
             <span className="text-muted-foreground">Tipo</span>
             <span className="font-medium">{operationLabels[operationType]}</span>
             <span className="text-muted-foreground">Turno</span>
             <span className="font-medium">{shiftLabels[shift]}</span>
             <span className="text-muted-foreground">Fecha y hora</span>
-            <span className="font-medium">{operationDate || 'Ahora'}</span>
+            <span className="font-medium">
+              {operationDate ? formatDateTime(operationDate) : 'Ahora'}
+            </span>
           </div>
 
           {operationType === 'SERVICE' && selectedVehicle && (
@@ -141,7 +125,7 @@ export function ReviewSaleDialog({
             </Table>
           </div>
 
-          <div className="space-y-1 border-t pt-2">
+          <div className="flex flex-col gap-1 border-t pt-2">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Subtotal calculado</span>
               <span className="tabular-nums">{currencyFormatter.format(subtotal)}</span>
@@ -151,7 +135,7 @@ export function ReviewSaleDialog({
               <span className="tabular-nums">{currencyFormatter.format(baseTotal)}</span>
             </div>
             {surchargeAmount > 0 && (
-              <div className="flex items-center justify-between text-amber-700 dark:text-amber-300">
+              <div className="flex items-center justify-between text-muted-foreground">
                 <span>Recargo tarjeta crédito (20%)</span>
                 <span className="tabular-nums">{currencyFormatter.format(surchargeAmount)}</span>
               </div>
@@ -162,7 +146,7 @@ export function ReviewSaleDialog({
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground">Pagos</span>
             {payments.map((payment, index) => (
               <div key={index} className="flex items-center justify-between text-xs">

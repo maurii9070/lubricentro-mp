@@ -1,10 +1,25 @@
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { CurrencyInput } from '@/components/ui/currency-input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 
 import { createProduct, updateProduct } from '@/api/productApi';
@@ -37,7 +52,7 @@ export function ProductFormDialog({
   const [tracksStock, setTracksStock] = useState(true);
   const [minStock, setMinStock] = useState(0);
   const [listPrice, setListPrice] = useState(0);
-  const [servicePrice, setServicePrice] = useState('');
+  const [servicePrice, setServicePrice] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   const selectedCategory = categories.find((category) => category.id === categoryId);
@@ -53,7 +68,7 @@ export function ProductFormDialog({
       setTracksStock(product.tracksStock);
       setMinStock(product.minStock);
       setListPrice(product.listPrice);
-      setServicePrice(product.servicePrice != null ? String(product.servicePrice) : '');
+      setServicePrice(product.servicePrice ?? 0);
     } else {
       setCategoryId(categories[0]?.id ?? 0);
       setCode('');
@@ -62,11 +77,12 @@ export function ProductFormDialog({
       setTracksStock(true);
       setMinStock(0);
       setListPrice(0);
-      setServicePrice('');
+      setServicePrice(0);
     }
   }, [open, product, categories]);
 
-  async function handleSubmit() {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!name.trim()) {
       toast.error('El nombre del producto es obligatorio.');
       return;
@@ -85,12 +101,8 @@ export function ProductFormDialog({
       return;
     }
     let servicePriceValue: number | null = null;
-    if (isDrumCategory && servicePrice.trim() !== '') {
-      servicePriceValue = Number(servicePrice);
-      if (Number.isNaN(servicePriceValue) || servicePriceValue < 0) {
-        toast.error('El precio service no puede ser negativo.');
-        return;
-      }
+    if (isDrumCategory && servicePrice > 0) {
+      servicePriceValue = servicePrice;
     }
     setSubmitting(true);
     try {
@@ -129,125 +141,133 @@ export function ProductFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label>Categoría *</Label>
-            <Select
-              value={String(categoryId)}
-              onValueChange={(value) => setCategoryId(Number(value))}
-              items={categories.map((category) => ({ value: String(category.id), label: category.name }))}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Categoría *</FieldLabel>
+              <Select
+                value={String(categoryId)}
+                onValueChange={(value) => setCategoryId(Number(value))}
+                items={categories.map((category) => ({ value: String(category.id), label: category.name }))}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Seleccioná una categoría" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={String(category.id)}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="product-code">Código</FieldLabel>
+                <Input
+                  id="product-code"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  placeholder="Ej. FAP9013"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="product-brand">Marca</FieldLabel>
+                <Input
+                  id="product-brand"
+                  value={brand}
+                  onChange={(event) => setBrand(event.target.value)}
+                  placeholder="Ej. WEGA"
+                />
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor="product-name">Nombre *</FieldLabel>
+              <Input
+                id="product-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Nombre del producto"
+              />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="product-min-stock">Stock mínimo</FieldLabel>
+                <Input
+                  id="product-min-stock"
+                  type="number"
+                  min={0}
+                  value={minStock}
+                  onChange={(event) => setMinStock(Number(event.target.value))}
+                />
+                <FieldDescription>
+                  Si el total entre mostrador y depósito es igual o menor a este número, aparece en alertas de stock bajo.
+                </FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="product-price">
+                  {isDrumCategory ? 'Precio particular *' : 'Precio de lista *'}
+                </FieldLabel>
+                <CurrencyInput
+                  id="product-price"
+                  value={listPrice}
+                  onChange={setListPrice}
+                  disabled={submitting}
+                />
+              </Field>
+            </div>
+
+            {isDrumCategory && (
+              <Field>
+                <FieldLabel htmlFor="product-service-price">Precio service</FieldLabel>
+                <CurrencyInput
+                  id="product-service-price"
+                  value={servicePrice}
+                  onChange={setServicePrice}
+                  disabled={submitting}
+                />
+                <FieldDescription>
+                  Opcional. Si queda en $ 0,00, en Service se usa el precio particular.
+                </FieldDescription>
+              </Field>
+            )}
+
+            <Field orientation="horizontal" className="justify-between rounded-md border p-3">
+              <FieldContent>
+                <FieldLabel htmlFor="product-tracks-stock">Controla stock</FieldLabel>
+                <FieldDescription>
+                  Desactivá para productos o servicios sin inventario.
+                </FieldDescription>
+              </FieldContent>
+              <Switch
+                id="product-tracks-stock"
+                checked={tracksStock}
+                onCheckedChange={setTracksStock}
+              />
+            </Field>
+          </FieldGroup>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={submitting}
             >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Seleccioná una categoría" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((category) => (
-                  <SelectItem key={category.id} value={String(category.id)}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="product-code">Código</Label>
-              <Input
-                id="product-code"
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                placeholder="Ej. FAP9013"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="product-brand">Marca</Label>
-              <Input
-                id="product-brand"
-                value={brand}
-                onChange={(event) => setBrand(event.target.value)}
-                placeholder="Ej. WEGA"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="product-name">Nombre *</Label>
-            <Input
-              id="product-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Nombre del producto"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="product-min-stock">Stock mínimo</Label>
-              <Input
-                id="product-min-stock"
-                type="number"
-                min={0}
-                value={minStock}
-                onChange={(event) => setMinStock(Number(event.target.value))}
-              />
-              <p className="text-xs text-muted-foreground">
-                Si el total entre mostrador y depósito es igual o menor a este número, el producto
-                aparece en las alertas de stock bajo.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="product-price">
-                {isDrumCategory ? 'Precio particular *' : 'Precio de lista *'}
-              </Label>
-              <Input
-                id="product-price"
-                type="number"
-                min={0}
-                step="0.01"
-                value={listPrice}
-                onChange={(event) => setListPrice(Number(event.target.value))}
-              />
-            </div>
-          </div>
-
-          {isDrumCategory && (
-            <div className="space-y-2">
-              <Label htmlFor="product-service-price">Precio service</Label>
-              <Input
-                id="product-service-price"
-                type="number"
-                min={0}
-                step="0.01"
-                value={servicePrice}
-                onChange={(event) => setServicePrice(event.target.value)}
-                placeholder="Opcional"
-              />
-              <p className="text-xs text-muted-foreground">
-                Opcional. Si lo dejás vacío, en Service se usa el precio particular.
-              </p>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div>
-              <p className="text-sm font-medium">Controla stock</p>
-              <p className="text-xs text-muted-foreground">
-                Desactivá para productos o servicios sin inventario.
-              </p>
-            </div>
-            <Switch checked={tracksStock} onCheckedChange={setTracksStock} />
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancelar
-          </Button>
-          <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? 'Guardando...' : isEdit ? 'Guardar cambios' : 'Crear producto'}
-          </Button>
-        </DialogFooter>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={submitting}>
+              {submitting ? <Spinner data-icon="inline-start" /> : null}
+              {submitting ? 'Guardando...' : isEdit ? 'Guardar cambios' : 'Crear producto'}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

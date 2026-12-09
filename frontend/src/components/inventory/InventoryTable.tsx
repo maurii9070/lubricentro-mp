@@ -1,5 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
@@ -24,10 +25,7 @@ interface InventoryTableProps {
   onHistory: (product: ProductResponse) => void;
 }
 
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
+import { currencyFormatter } from '@/lib/currency';
 
 function stockStatus(total: number, minStock: number): 'empty' | 'low' | 'ok' {
   if (total === 0) return 'empty';
@@ -37,7 +35,7 @@ function stockStatus(total: number, minStock: number): 'empty' | 'low' | 'ok' {
 
 function stockColor(status: 'empty' | 'low' | 'ok'): string {
   if (status === 'empty') return 'text-destructive';
-  if (status === 'low') return 'text-amber-600';
+  if (status === 'low') return 'text-warning';
   return 'text-foreground';
 }
 
@@ -72,9 +70,10 @@ export function InventoryTable({
             </TableRow>
           ) : (
             products.map((product) => {
+              const isLooseOil = isLooseOilCategory(product.categoryName);
               const total = product.localStock + product.warehouseStock;
-              const status = stockStatus(total, product.minStock);
-              const color = stockColor(status);
+              const status = !product.tracksStock || isLooseOil ? 'ok' : stockStatus(total, product.minStock);
+              const color = !product.tracksStock ? 'text-muted-foreground' : stockColor(status);
               return (
                 <TableRow key={product.id}>
                   <TableCell>
@@ -97,14 +96,14 @@ export function InventoryTable({
                   <TableCell className="text-sm text-muted-foreground">
                     {product.categoryName}
                   </TableCell>
-                  <TableCell className={`text-right tabular-nums ${color}`}>
-                    {product.localStock}
+                  <TableCell className={cn('text-right tabular-nums', color)}>
+                    {product.tracksStock ? product.localStock : '—'}
                   </TableCell>
-                  <TableCell className={`text-right tabular-nums ${color}`}>
-                    {product.warehouseStock}
+                  <TableCell className={cn('text-right tabular-nums', color)}>
+                    {product.tracksStock ? product.warehouseStock : '—'}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {isLooseOilCategory(product.categoryName) ? (
+                    {isLooseOil ? (
                       <div className="flex flex-col">
                         <span>Particular: {currencyFormatter.format(product.listPrice)}</span>
                         <span className="text-xs text-muted-foreground">
@@ -123,8 +122,14 @@ export function InventoryTable({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Button variant="ghost" size="icon-sm" onClick={() => onPurchase(product)}>
-                              <Plus className="size-4" />
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="Ingreso de compra"
+                              disabled={!product.tracksStock}
+                              onClick={() => onPurchase(product)}
+                            >
+                              <Plus />
                             </Button>
                           }
                         />
@@ -137,10 +142,11 @@ export function InventoryTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              disabled={product.localStock <= 0 && product.warehouseStock <= 0}
+                              aria-label="Trasladar entre mostrador y depósito"
+                              disabled={!product.tracksStock || (product.localStock <= 0 && product.warehouseStock <= 0)}
                               onClick={() => onTransfer(product)}
                             >
-                              <ArrowRightLeft className="size-4" />
+                              <ArrowRightLeft />
                             </Button>
                           }
                         />
@@ -150,8 +156,14 @@ export function InventoryTable({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Button variant="ghost" size="icon-sm" onClick={() => onAdjust(product)}>
-                              <SlidersHorizontal className="size-4" />
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="Ajuste manual"
+                              disabled={!product.tracksStock}
+                              onClick={() => onAdjust(product)}
+                            >
+                              <SlidersHorizontal />
                             </Button>
                           }
                         />
@@ -161,8 +173,13 @@ export function InventoryTable({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Button variant="ghost" size="icon-sm" onClick={() => onEdit(product)}>
-                              <Pencil className="size-4" />
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="Editar producto"
+                              onClick={() => onEdit(product)}
+                            >
+                              <Pencil />
                             </Button>
                           }
                         />
@@ -172,8 +189,13 @@ export function InventoryTable({
                       <Tooltip>
                         <TooltipTrigger
                           render={
-                            <Button variant="ghost" size="icon-sm" onClick={() => onHistory(product)}>
-                              <History className="size-4" />
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label="Historial de movimientos"
+                              onClick={() => onHistory(product)}
+                            >
+                              <History />
                             </Button>
                           }
                         />

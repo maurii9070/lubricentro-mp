@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { cn } from 'cn';
 
@@ -9,6 +9,7 @@ interface CurrencyInputProps {
   value: number;
   onChange: (value: number) => void;
   ariaLabel?: string;
+  ariaInvalid?: boolean;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
@@ -59,11 +60,13 @@ export function CurrencyInput({
   value,
   onChange,
   ariaLabel,
+  ariaInvalid,
   placeholder,
   className,
   disabled,
 }: CurrencyInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  const justFocusedRef = useRef(false);
 
   return (
     <InputGroup className={cn('h-8', className)}>
@@ -77,8 +80,15 @@ export function CurrencyInput({
         autoComplete="off"
         value={draft ?? formatCurrency(value)}
         onFocus={(event) => {
+          justFocusedRef.current = true;
           setDraft(toEditable(value));
           event.currentTarget.select();
+        }}
+        onMouseUp={(event) => {
+          if (justFocusedRef.current) {
+            event.preventDefault();
+            justFocusedRef.current = false;
+          }
         }}
         onChange={(event) => {
           const raw = event.target.value;
@@ -96,6 +106,7 @@ export function CurrencyInput({
           }
         }}
         aria-label={ariaLabel}
+        aria-invalid={ariaInvalid}
         placeholder={placeholder}
         disabled={disabled}
         className="text-right font-medium tabular-nums"

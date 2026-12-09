@@ -1,8 +1,31 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { TablePagination } from '@/components/ui/table-pagination';
 
@@ -13,7 +36,7 @@ import { TransferStockDialog } from '@/components/inventory/TransferStockDialog'
 import { ManualAdjustmentDialog } from '@/components/inventory/ManualAdjustmentDialog';
 import { StockMovementsSheet } from '@/components/inventory/StockMovementsSheet';
 import { ReorderProductsDialog } from '@/components/inventory/ReorderProductsDialog';
-import { ArrowUpDown } from 'lucide-react';
+import { AlertCircle, ArrowUpDown, Package, Plus, Search, X } from 'lucide-react';
 
 import { listProducts } from '@/api/productApi';
 import { listCategories } from '@/api/categoryApi';
@@ -27,11 +50,15 @@ export function InventoryPage() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [brandFilter, setBrandFilter] = useState('all');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [lowStockOnly, setLowStockOnly] = useState(
+    () => searchParams.get('lowStock') === '1',
+  );
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductResponse | null>(null);
@@ -52,9 +79,26 @@ export function InventoryPage() {
     }
   }
 
+  async function loadAll() {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [productsData, categoriesData] = await Promise.all([listProducts(), listCategories()]);
+      setProducts(productsData);
+      setCategories(categoriesData);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'No se pudo cargar el inventario.';
+      setLoadError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setLoadError(null);
     void Promise.all([listProducts(), listCategories()])
       .then(([productsData, categoriesData]) => {
         if (!active) return;
@@ -63,7 +107,9 @@ export function InventoryPage() {
       })
       .catch((error) => {
         if (!active) return;
-        toast.error(error instanceof Error ? error.message : 'No se pudo cargar el inventario.');
+        const message = error instanceof Error ? error.message : 'No se pudo cargar el inventario.';
+        setLoadError(message);
+        toast.error(message);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -154,8 +200,20 @@ export function InventoryPage() {
     await loadProducts();
   }
 
+  const hasFilters = Boolean(
+    searchTerm.trim() || categoryId !== null || brandFilter !== 'all' || lowStockOnly
+  );
+
+  function clearFilters() {
+    setSearchTerm('');
+    setCategoryId(null);
+    setBrandFilter('all');
+    setLowStockOnly(false);
+    setPage(1);
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Inventario</h1>
@@ -165,25 +223,46 @@ export function InventoryPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setReorderOpen(true)}>
-            <ArrowUpDown className="size-4" />
+            <ArrowUpDown data-icon="inline-start" />
             Ordenar
           </Button>
-          <Button onClick={handleNewProduct}>+ Nuevo Producto</Button>
+          <Button onClick={handleNewProduct}>
+            <Plus data-icon="inline-start" />
+            Nuevo Producto
+          </Button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:items-center">
-        <div className="flex-1">
-          <Input
-            id="inventory-search"
-            value={searchTerm}
-            onChange={(event) => {
-              setSearchTerm(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Buscar por código o nombre (ej. fap9013, selenia)"
-            className="h-9"
-          />
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-background p-4">
+        <div className="w-full min-w-0 md:min-w-60 md:flex-1">
+          <InputGroup>
+            <InputGroupAddon align="inline-start">
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              id="inventory-search"
+              value={searchTerm}
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Buscar por código o nombre (ej. fap9013, selenia)"
+            />
+            {searchTerm ? (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setPage(1);
+                  }}
+                >
+                  <X />
+                </InputGroupButton>
+              </InputGroupAddon>
+            ) : null}
+          </InputGroup>
         </div>
 
         <div className="md:w-64">
@@ -198,16 +277,18 @@ export function InventoryPage() {
               ...categories.map((category) => ({ value: String(category.id), label: category.name })),
             ]}
           >
-            <SelectTrigger className="h-9 w-full">
+            <SelectTrigger className="w-full">
               <SelectValue className="truncate" placeholder="Todas las categorías" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas las categorías</SelectItem>
-              {categories.map((category) => (
-                <SelectItem key={category.id} value={String(category.id)}>
-                  {category.name}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                <SelectItem value="all">Todas las categorías</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={String(category.id)}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
@@ -224,21 +305,23 @@ export function InventoryPage() {
               ...brands.map((brand) => ({ value: brand, label: brand })),
             ]}
           >
-            <SelectTrigger className="h-9 w-full">
+            <SelectTrigger className="w-full">
               <SelectValue className="truncate" placeholder="Todas las marcas" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas las marcas</SelectItem>
-              {brands.map((brand) => (
-                <SelectItem key={brand} value={brand}>
-                  {brand}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                <SelectItem value="all">Todas las marcas</SelectItem>
+                {brands.map((brand) => (
+                  <SelectItem key={brand} value={brand}>
+                    {brand}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
 
-        <label className="flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap text-sm">
+        <label className="flex h-8 cursor-pointer items-center gap-2 whitespace-nowrap text-sm">
           <Switch
             checked={lowStockOnly}
             onCheckedChange={(checked) => {
@@ -248,12 +331,70 @@ export function InventoryPage() {
           />
           Solo stock bajo o agotado
         </label>
+
+        {hasFilters ? (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            <X data-icon="inline-start" />
+            Limpiar filtros
+          </Button>
+        ) : null}
       </div>
 
-      {loading ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Cargando inventario...</p>
+      {loadError ? (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertTitle>Error al cargar inventario</AlertTitle>
+          <AlertDescription>{loadError}</AlertDescription>
+          <AlertAction>
+            <Button variant="outline" size="sm" onClick={() => void loadAll()}>
+              Reintentar
+            </Button>
+          </AlertAction>
+        </Alert>
+      ) : loading ? (
+        <div className="flex flex-col gap-3 rounded-md border p-4">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton key={index} className="h-10 w-full" />
+          ))}
+        </div>
+      ) : products.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Package />
+            </EmptyMedia>
+            <EmptyTitle>No hay productos cargados</EmptyTitle>
+            <EmptyDescription>
+              Creá tu primer producto para empezar a gestionar el stock y las ventas.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button onClick={handleNewProduct}>
+              <Plus data-icon="inline-start" />
+              Nuevo Producto
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : filteredProducts.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Search />
+            </EmptyMedia>
+            <EmptyTitle>Sin coincidencias</EmptyTitle>
+            <EmptyDescription>
+              No encontramos productos que coincidan con los filtros aplicados.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" onClick={clearFilters}>
+              <X data-icon="inline-start" />
+              Limpiar filtros
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           <InventoryTable
             products={pageItems}
             onPurchase={handlePurchase}

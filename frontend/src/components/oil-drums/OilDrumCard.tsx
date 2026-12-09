@@ -5,29 +5,33 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { Spinner } from '@/components/ui/spinner';
 
 import type { OilDrumResponse } from '@/types/oilDrum';
 
 interface OilDrumCardProps {
   drum: OilDrumResponse;
-  onClose: (drum: OilDrumResponse, notes?: string | null) => void;
+  onClose: (drum: OilDrumResponse, notes?: string | null) => Promise<void>;
 }
 
 export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
+  const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState('');
+  const [closing, setClosing] = useState(false);
 
   const percentage = Math.max(0, Math.min(100, drum.remainingPercentage));
 
-  let barColor = 'bg-emerald-500';
+  let indicatorColor = 'bg-success';
   let levelLabel = 'Nivel normal';
   let critical = false;
 
   if (percentage < 15) {
-    barColor = 'bg-red-500';
+    indicatorColor = 'bg-destructive';
     levelLabel = 'Nivel crítico';
     critical = true;
   } else if (percentage <= 40) {
-    barColor = 'bg-amber-500';
+    indicatorColor = 'bg-warning';
     levelLabel = 'Nivel medio';
   }
 
@@ -39,7 +43,7 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
           {drum.productBrand ?? 'Sin marca'} · {drum.categoryName}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="flex flex-col gap-3">
         <div className="flex items-center justify-between text-sm tabular-nums">
           <span>
             {drum.remainingLiters.toFixed(2)} L / {drum.capacityLiters.toFixed(2)} L
@@ -47,16 +51,15 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
           <span className="font-medium">{percentage.toFixed(1)}%</span>
         </div>
 
-        <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
-          <div
-            className={`h-full transition-all ${barColor}`}
-            style={{ width: `${percentage}%` }}
-          />
-        </div>
+        <Progress
+          value={percentage}
+          trackClassName="h-3"
+          indicatorClassName={indicatorColor}
+        />
 
         <p className="text-xs text-muted-foreground">{levelLabel}</p>
         {critical && (
-          <p className="text-sm font-semibold text-red-600">
+          <p className="text-sm font-semibold text-destructive">
             Pedir reposición al jefe
           </p>
         )}
@@ -65,7 +68,16 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
         )}
       </CardContent>
       <CardFooter>
-        <AlertDialog>
+        <AlertDialog
+          open={open}
+          onOpenChange={(nextOpen) => {
+            if (closing) return;
+            setOpen(nextOpen);
+            if (!nextOpen) {
+              setNotes('');
+            }
+          }}
+        >
           <AlertDialogTrigger render={<Button variant="destructive" size="sm" className="w-full" />}>
             Cerrar por Merma / Vacío
           </AlertDialogTrigger>
@@ -76,7 +88,7 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
                 Se liquidará el fondo del tambor y quedará inhabilitado. ¿Confirmás?
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label htmlFor={`notes-${drum.id}`}>Motivo (opcional)</Label>
               <Input
                 id={`notes-${drum.id}`}
@@ -84,17 +96,31 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
                 onChange={(event) => setNotes(event.target.value)}
                 placeholder="Ej. Tambor vacío"
                 maxLength={255}
+                disabled={closing}
               />
             </div>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setNotes('')}>Cancelar</AlertDialogCancel>
+              <AlertDialogCancel disabled={closing} onClick={() => setNotes('')}>
+                Cancelar
+              </AlertDialogCancel>
               <AlertDialogAction
-                onClick={() => {
-                  onClose(drum, notes.trim() || null);
-                  setNotes('');
+                disabled={closing}
+                onClick={async (event) => {
+                  event.preventDefault();
+                  setClosing(true);
+                  try {
+                    await onClose(drum, notes.trim() || null);
+                    setOpen(false);
+                    setNotes('');
+                  } catch {
+                    // Error toast is handled by the parent
+                  } finally {
+                    setClosing(false);
+                  }
                 }}
               >
-                Confirmar
+                {closing && <Spinner data-icon="inline-start" />}
+                {closing ? 'Cerrando...' : 'Confirmar'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

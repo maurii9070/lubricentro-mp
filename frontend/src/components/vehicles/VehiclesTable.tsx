@@ -1,8 +1,10 @@
+import { useNavigate } from 'react-router-dom';
+import { History, Pencil, Wrench } from 'lucide-react';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { History, Pencil } from 'lucide-react';
-
+import { usePosStore } from '@/store/usePosStore';
 import type { VehicleResponse } from '@/types/vehicle';
 
 interface VehiclesTableProps {
@@ -12,6 +14,16 @@ interface VehiclesTableProps {
 }
 
 export function VehiclesTable({ vehicles, onEdit, onHistory }: VehiclesTableProps) {
+  const navigate = useNavigate();
+  const setOperationType = usePosStore((state) => state.setOperationType);
+  const setSelectedVehicle = usePosStore((state) => state.setSelectedVehicle);
+
+  const handleNewService = (vehicle: VehicleResponse) => {
+    setOperationType('SERVICE');
+    setSelectedVehicle(vehicle);
+    navigate('/mostrador');
+  };
+
   return (
     <div className="rounded-md border">
       <Table>
@@ -49,12 +61,16 @@ export function VehiclesTable({ vehicles, onEdit, onHistory }: VehiclesTableProp
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Button variant="ghost" size="sm" onClick={() => onEdit(vehicle)}>
-                      <Pencil className="size-4" />
+                      <Pencil data-icon="inline-start" />
                       Editar
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => onHistory(vehicle)}>
-                      <History className="size-4" />
+                      <History data-icon="inline-start" />
                       Ver Historial
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleNewService(vehicle)}>
+                      <Wrench data-icon="inline-start" />
+                      Nuevo service
                     </Button>
                   </div>
                 </TableCell>
