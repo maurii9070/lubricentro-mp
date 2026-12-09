@@ -284,7 +284,7 @@
 
 ## Plan de Verificación (al finalizar cada bloque/fase)
 
-- [ ] `cd frontend && npm run lint` sin errores.
-- [ ] `cd frontend && npm run build` sin errores de TypeScript ni Vite.
-- [ ] Verificación con `grep` de cero violaciones fuera de `components/ui/` (`space-y-`, `[...]`, `<select`, `<input`, colores crudos, `SelectContent` sin `SelectGroup`).
+- [x] `cd frontend && npm run lint` sin errores.
+- [x] `cd frontend && npm run build` sin errores de TypeScript ni Vite.
+- [x] Verificación con `grep` de cero violaciones fuera de `components/ui/` (`space-y-`, `[...]`, `<select`, `<input`, colores crudos, `SelectContent` sin `SelectGroup`).
 - [ ] Prueba manual operativa de flujos críticos en Panel, Mostrador (POS), Inventario, Vehículos y Cierre de Caja.

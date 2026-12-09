@@ -327,7 +327,7 @@ export function PosPage() {
           )}
         </div>
 
-        <div className="lg:mt-16">
+        <div className="lg:sticky lg:top-6 lg:self-start">
           <PaymentSummaryCard
           subtotal={subtotal}
           baseTotal={baseTotal}

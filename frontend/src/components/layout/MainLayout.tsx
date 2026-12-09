@@ -12,6 +12,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
 import { usePosStore } from '@/store/usePosStore';
 
@@ -96,11 +97,12 @@ export function MainLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex shrink-0 items-center justify-between gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors md:py-2 ${
+                  cn(
+                    'flex shrink-0 items-center justify-between gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors md:py-2',
                     isActive
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  }`
+                  )
                 }
               >
                 {({ isActive }) => (

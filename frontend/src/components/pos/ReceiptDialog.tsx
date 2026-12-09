@@ -14,19 +14,11 @@ interface ReceiptDialogProps {
   sale: SaleResponse | null;
 }
 
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  CASH: 'Efectivo',
-  TRANSFER: 'Transferencia',
-  DEBIT: 'Débito',
-  CREDIT: 'Crédito',
-  QR: 'QR',
-};
-
 import { currencyFormatter } from '@/lib/currency';
-import { operationLabels, shiftLabels } from '@/lib/labels';
+import { operationLabels, paymentLabels, shiftLabels } from '@/lib/labels';
 
 function describePayment(payment: SalePaymentResponse): string {
-  const label = PAYMENT_METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod;
+  const label = paymentLabels[payment.paymentMethod] ?? payment.paymentMethod;
   if (payment.paymentMethod === 'CREDIT' && payment.installments) {
     return `${label} · ${payment.installments} ${
       payment.installments === 1 ? 'cuota' : 'cuotas'

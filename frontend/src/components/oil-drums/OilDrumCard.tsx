@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -7,6 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
+import { Spinner } from '@/components/ui/spinner';
 
 import type { OilDrumResponse } from '@/types/oilDrum';
 
@@ -59,7 +59,7 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
 
         <p className="text-xs text-muted-foreground">{levelLabel}</p>
         {critical && (
-          <p className="text-sm font-semibold text-red-600">
+          <p className="text-sm font-semibold text-destructive">
             Pedir reposición al jefe
           </p>
         )}
@@ -119,7 +119,7 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
                   }
                 }}
               >
-                {closing && <Loader2 className="animate-spin" data-icon="inline-start" />}
+                {closing && <Spinner data-icon="inline-start" />}
                 {closing ? 'Cerrando...' : 'Confirmar'}
               </AlertDialogAction>
             </AlertDialogFooter>

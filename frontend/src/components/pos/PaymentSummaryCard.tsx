@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -119,7 +119,7 @@ export function PaymentSummaryCard({
           </span>
         </div>
 
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1">
           <Label htmlFor="base-total-input">Total base (ARS)</Label>
           <div className="flex gap-2">
             <CurrencyInput
@@ -183,7 +183,8 @@ export function PaymentSummaryCard({
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold">Medios de pago</span>
           <Button type="button" variant="outline" size="sm" onClick={onAddPayment}>
-            + Agregar medio de pago
+            <Plus data-icon="inline-start" />
+            Agregar medio de pago
           </Button>
         </div>
 

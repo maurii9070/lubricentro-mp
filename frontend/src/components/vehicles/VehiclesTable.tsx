@@ -15,9 +15,11 @@ interface VehiclesTableProps {
 
 export function VehiclesTable({ vehicles, onEdit, onHistory }: VehiclesTableProps) {
   const navigate = useNavigate();
+  const setOperationType = usePosStore((state) => state.setOperationType);
   const setSelectedVehicle = usePosStore((state) => state.setSelectedVehicle);
 
   const handleNewService = (vehicle: VehicleResponse) => {
+    setOperationType('SERVICE');
     setSelectedVehicle(vehicle);
     navigate('/mostrador');
   };

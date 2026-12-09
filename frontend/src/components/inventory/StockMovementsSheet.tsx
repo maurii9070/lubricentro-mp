@@ -104,7 +104,7 @@ function OperationRow({ operation }: { operation: StockMovementOperation }) {
   const { movementType, location, quantity, saleId } = operation;
   const positive = quantity > 0;
   const negative = quantity < 0;
-  const quantityClass = positive ? 'text-emerald-600' : negative ? 'text-destructive' : '';
+  const quantityClass = positive ? 'text-success' : negative ? 'text-destructive' : '';
   const locationDetail =
     location === 'OPEN_DRUM' ? 'Tambor abierto' : `en ${locationLabels[location]}`;
 
@@ -113,7 +113,7 @@ function OperationRow({ operation }: { operation: StockMovementOperation }) {
       <span className="w-11 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
         {formatMovementTime(operation.movementDate)}
       </span>
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-1.5 text-sm">
           <Badge variant="outline" className={movementBadgeClass(movementType)}>
             {movementTypeLabels[movementType] ?? movementType}

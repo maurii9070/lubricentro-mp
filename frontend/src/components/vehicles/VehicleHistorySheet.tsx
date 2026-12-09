@@ -132,7 +132,9 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
                 variant="default"
                 size="sm"
                 onClick={() => {
-                  usePosStore.getState().setSelectedVehicle(vehicle);
+                  const pos = usePosStore.getState();
+                  pos.setOperationType('SERVICE');
+                  pos.setSelectedVehicle(vehicle);
                   onOpenChange(false);
                   navigate('/mostrador');
                 }}

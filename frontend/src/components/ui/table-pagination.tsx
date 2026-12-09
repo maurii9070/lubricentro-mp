@@ -59,7 +59,7 @@ export function TablePagination({
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
         >
-          <ChevronLeft className="size-4" />
+          <ChevronLeft data-icon="inline-start" />
           Anterior
         </Button>
 
@@ -74,7 +74,7 @@ export function TablePagination({
           disabled={page >= totalPages}
         >
           Siguiente
-          <ChevronRight className="size-4" />
+          <ChevronRight data-icon="inline-end" />
         </Button>
       </div>
     </div>

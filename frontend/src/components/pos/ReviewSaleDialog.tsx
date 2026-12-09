@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { formatDateTime } from '@/lib/closing';
 
-import type { OperationType, PaymentMethod, Shift } from '@/types/common';
+import type { OperationType, Shift } from '@/types/common';
 import type { PosCartItem, PosPayment } from '@/store/usePosStore';
 import type { VehicleResponse } from '@/types/vehicle';
 
@@ -27,19 +27,11 @@ interface ReviewSaleDialogProps {
   confirming: boolean;
 }
 
-const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  CASH: 'Efectivo',
-  TRANSFER: 'Transferencia',
-  DEBIT: 'Débito',
-  CREDIT: 'Crédito',
-  QR: 'QR',
-};
-
 import { currencyFormatter } from '@/lib/currency';
-import { operationLabels, shiftLabels } from '@/lib/labels';
+import { operationLabels, paymentLabels, shiftLabels } from '@/lib/labels';
 
 function describePayment(payment: PosPayment): string {
-  const label = PAYMENT_METHOD_LABELS[payment.paymentMethod];
+  const label = paymentLabels[payment.paymentMethod];
   if (payment.paymentMethod === 'CREDIT' && payment.installments) {
     return `${label} · ${payment.installments} ${
       payment.installments === 1 ? 'cuota' : 'cuotas'

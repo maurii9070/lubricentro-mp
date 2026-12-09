@@ -218,27 +218,31 @@ export function DashboardPage() {
           <CardHeader>
             <CardDescription>Total recaudado hoy</CardDescription>
             <CardTitle className="text-2xl">
-              {loading ? '...' : currencyFormatter.format(report?.totalAmount ?? 0)}
+              {loading ? <Skeleton className="h-8 w-28" /> : currencyFormatter.format(report?.totalAmount ?? 0)}
             </CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
             <CardDescription>Operaciones realizadas</CardDescription>
-            <CardTitle className="text-2xl">{loading ? '...' : totalOperations}</CardTitle>
+            <CardTitle className="text-2xl">
+              {loading ? <Skeleton className="h-8 w-12" /> : totalOperations}
+            </CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
             <CardDescription>Tambores activos</CardDescription>
-            <CardTitle className="text-2xl">{loading ? '...' : drums.length}</CardTitle>
+            <CardTitle className="text-2xl">
+              {loading ? <Skeleton className="h-8 w-12" /> : drums.length}
+            </CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
             <CardDescription>Alertas de reposición</CardDescription>
             <CardTitle className="flex items-center gap-2 text-2xl">
-              {loading ? '...' : lowStock.length}
+              {loading ? <Skeleton className="h-8 w-12" /> : lowStock.length}
               {!loading && lowStock.length > 0 && (
                 <Badge variant="destructive">Reponer</Badge>
               )}
@@ -485,7 +489,7 @@ export function DashboardPage() {
                                     {outOfStock ? (
                                       <Badge variant="destructive">Sin Stock</Badge>
                                     ) : (
-                                      <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
+                                      <Badge className="bg-warning text-warning-foreground hover:bg-warning">
                                         Stock Bajo
                                       </Badge>
                                     )}

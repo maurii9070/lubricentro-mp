@@ -19,6 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 import { Minus, Plus } from 'lucide-react';
 
+import { listOpenOilDrums } from '@/api/oilDrumApi';
 import { registerManualAdjustment } from '@/api/stockMovementApi';
 import { isLooseOilCategory } from '@/constants/categories';
 import { toast } from 'sonner';
@@ -53,6 +54,7 @@ export function ManualAdjustmentDialog({
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [drumLiters, setDrumLiters] = useState<number | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -60,8 +62,19 @@ export function ManualAdjustmentDialog({
       setOperation('add');
       setAmount('');
       setReason('');
+      setDrumLiters(null);
+      if (product && isLooseOilCategory(product.categoryName)) {
+        void listOpenOilDrums()
+          .then((drums) => {
+            const total = drums
+              .filter((d) => d.productId === product.id)
+              .reduce((acc, d) => acc + d.remainingLiters, 0);
+            setDrumLiters(total);
+          })
+          .catch(() => setDrumLiters(null));
+      }
     }
-  }, [open]);
+  }, [open, product]);
 
   const isDrumLocation = location === 'OPEN_DRUM';
   const parsedAmount = Number(amount.replace(',', '.'));
@@ -166,14 +179,14 @@ export function ManualAdjustmentDialog({
               >
                 <ToggleGroupItem
                   value="add"
-                  className="w-full data-[pressed]:border-primary data-[pressed]:bg-primary data-[pressed]:text-primary-foreground"
+                  className="w-full data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
                 >
                   <Plus data-icon="inline-start" />
                   Sumar
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="subtract"
-                  className="w-full data-[pressed]:border-destructive/40 data-[pressed]:bg-destructive/15 data-[pressed]:text-destructive"
+                  className="w-full data-pressed:border-destructive/40 data-pressed:bg-destructive/15 data-pressed:text-destructive"
                 >
                   <Minus data-icon="inline-start" />
                   Restar
@@ -196,9 +209,14 @@ export function ManualAdjustmentDialog({
             </Field>
 
             {isDrumLocation ? (
-              <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-                El ajuste se aplica a los litros del tambor abierto de este producto.
-              </p>
+              <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Tambor abierto</span>
+                  <span className="tabular-nums">
+                    {drumLiters != null ? `${formatAmount(drumLiters)} L` : 'Sin tambor abierto'}
+                  </span>
+                </div>
+              </div>
             ) : (
               <div className="rounded-md border bg-muted/40 p-3 text-sm">
                 <div className="flex items-center justify-between">

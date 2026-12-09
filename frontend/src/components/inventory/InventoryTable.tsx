@@ -35,7 +35,7 @@ function stockStatus(total: number, minStock: number): 'empty' | 'low' | 'ok' {
 
 function stockColor(status: 'empty' | 'low' | 'ok'): string {
   if (status === 'empty') return 'text-destructive';
-  if (status === 'low') return 'text-amber-600';
+  if (status === 'low') return 'text-warning';
   return 'text-foreground';
 }
 
