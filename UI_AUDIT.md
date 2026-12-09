@@ -277,8 +277,8 @@
 - [x] Agregar atajo de teclado (`F2` / `/`) para buscador de productos en POS y modal/sheet de detalle rápido de operación (`Eye`) en `ClosingSalesTable` / `DailyClosingPage`.
 
 #### Bloque 3B — Reordenamiento ágil en `ReorderProductsDialog`
-- [ ] Agregar buscador interno para ubicar/resaltar productos en `ReorderProductsDialog.tsx`.
-- [ ] Permitir mover directamente a posición `#N` (input numérico + Enter) y mostrar indicador de cambios sin guardar antes de cerrar.
+- [x] Agregar buscador interno para ubicar/resaltar productos en `ReorderProductsDialog.tsx`.
+- [x] Permitir mover directamente a posición `#N` (input numérico + Enter) y mostrar indicador de cambios sin guardar antes de cerrar.
 
 ---
 
