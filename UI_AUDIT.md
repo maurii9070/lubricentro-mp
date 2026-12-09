@@ -222,10 +222,10 @@
 - [x] Manejar error real de `listOpenOilDrums()` en `PosPage` con `<Alert variant="destructive">` y botón "Reintentar" (quitar `.catch` silencioso).
 
 #### Bloque 1B — POS: Buscador, vehículos, revisión y comprobante (`ProductSearchBox`, `VehicleServicePanel`, `NewVehicleDialog`, `ReviewSaleDialog`, `ReceiptDialog`)
-- [ ] Corregir `NewVehicleDialog.tsx` agregando `useEffect` para sincronizar `initialPlate` al abrir.
-- [ ] Convertir `VehicleServicePanel.tsx` en búsqueda predictiva (`Popover` + `Command` con `searchVehicles` existente) + botón directo para crear vehículo con el texto buscado + botón "Ver historial" reutilizando `VehicleHistorySheet`.
-- [ ] En `ProductSearchBox.tsx`: deshabilitar `CommandItem` sin tambor abierto, destacar stock `0` en mostrador, mostrar guía con `< 2` caracteres / error inline, y agregar `<form onSubmit>` + validación visible en el diálogo de ítem manual.
-- [ ] Formatear `operationDate` en `ReviewSaleDialog.tsx` con `formatDateTime`, y agregar fecha/hora + botones "Copiar comprobante" / "Copiar ficha de service" en `ReceiptDialog.tsx`.
+- [x] Corregir `NewVehicleDialog.tsx` agregando `useEffect` para sincronizar `initialPlate` al abrir.
+- [x] Convertir `VehicleServicePanel.tsx` en búsqueda predictiva (`Popover` + `Command` con `searchVehicles` existente) + botón directo para crear vehículo con el texto buscado + botón "Ver historial" reutilizando `VehicleHistorySheet`.
+- [x] En `ProductSearchBox.tsx`: deshabilitar `CommandItem` sin tambor abierto, destacar stock `0` en mostrador, mostrar guía con `< 2` caracteres / error inline, y agregar `<form onSubmit>` + validación visible en el diálogo de ítem manual.
+- [x] Formatear `operationDate` en `ReviewSaleDialog.tsx` con `formatDateTime`, y agregar fecha/hora + botones "Copiar comprobante" / "Copiar ficha de service" en `ReceiptDialog.tsx`.
 
 #### Bloque 1C — Tambores, Cierre de Caja, Inventario y Vehículos (bugs críticos)
 - [ ] Controlar `AlertDialog` de cierre en `OilDrumCard.tsx` con estado `closing` + `Spinner`, esperando `await onClose(...)` y cerrando solo en éxito.

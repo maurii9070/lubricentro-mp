@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -31,10 +32,12 @@ export function ProductSearchBox({
   const [debouncedTerm, setDebouncedTerm] = useState('');
   const [results, setResults] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const [manualOpen, setManualOpen] = useState(false);
   const [manualDescription, setManualDescription] = useState('');
   const [manualPrice, setManualPrice] = useState(0);
+  const [manualSubmitted, setManualSubmitted] = useState(false);
 
   useEffect(() => {
     const handle = window.setTimeout(() => setDebouncedTerm(searchTerm), 250);
@@ -46,9 +49,11 @@ export function ProductSearchBox({
     async function load() {
       if (debouncedTerm.trim().length < 2) {
         setResults([]);
+        setSearchError(null);
         return;
       }
       setLoading(true);
+      setSearchError(null);
       try {
         const data = await searchProducts(debouncedTerm);
         if (active) {
@@ -56,7 +61,11 @@ export function ProductSearchBox({
         }
       } catch (error) {
         if (active) {
-          toast.error(error instanceof Error ? error.message : 'No se pudieron buscar productos.');
+          const message =
+            error instanceof Error ? error.message : 'No se pudieron buscar productos.';
+          setResults([]);
+          setSearchError(message);
+          toast.error(message);
         }
       } finally {
         if (active) {
@@ -77,18 +86,31 @@ export function ProductSearchBox({
     setResults([]);
   }
 
-  function handleManualSubmit() {
+  const manualDescInvalid = manualSubmitted && !manualDescription.trim();
+  const manualPriceInvalid = manualSubmitted && manualPrice <= 0;
+
+  function handleManualOpenChange(nextOpen: boolean) {
+    setManualOpen(nextOpen);
+    if (!nextOpen) {
+      setManualSubmitted(false);
+    }
+  }
+
+  function handleManualSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setManualSubmitted(true);
     if (!manualDescription.trim() || manualPrice <= 0) {
       return;
     }
     onAddManualItem(manualDescription.trim(), manualPrice);
     setManualDescription('');
     setManualPrice(0);
+    setManualSubmitted(false);
     setManualOpen(false);
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
@@ -98,7 +120,7 @@ export function ProductSearchBox({
               </Button>
             }
           />
-          <PopoverContent className="w-[420px] max-w-[calc(100vw-2rem)] p-0" align="start">
+          <PopoverContent className="w-96 max-w-full p-0" align="start">
             <Command shouldFilter={false}>
               <CommandInput
                 placeholder="Escribí al menos 2 caracteres..."
@@ -106,15 +128,26 @@ export function ProductSearchBox({
                 onValueChange={setSearchTerm}
               />
               <CommandList>
+                {!loading && searchTerm.trim().length < 2 && (
+                  <div className="py-6 text-center text-sm text-muted-foreground">
+                    Escribí al menos 2 caracteres para buscar.
+                  </div>
+                )}
                 {loading && (
                   <div className="py-6 text-center text-sm text-muted-foreground">
                     Buscando...
                   </div>
                 )}
-                {!loading && debouncedTerm.trim().length >= 2 && results.length === 0 && (
-                  <CommandEmpty>Sin resultados.</CommandEmpty>
+                {!loading && searchError && (
+                  <div className="py-6 text-center text-sm text-destructive">
+                    {searchError}
+                  </div>
                 )}
-                {!loading && results.length > 0 && (
+                {!loading &&
+                  !searchError &&
+                  debouncedTerm.trim().length >= 2 &&
+                  results.length === 0 && <CommandEmpty>Sin resultados.</CommandEmpty>}
+                {!loading && !searchError && results.length > 0 && (
                   <CommandGroup heading="Productos">
                     {results.map((product) => {
                       const isDrumOil = isLooseOilCategory(product.categoryName);
@@ -126,6 +159,7 @@ export function ProductSearchBox({
                         <CommandItem
                           key={product.id}
                           value={String(product.id)}
+                          disabled={isDrumOil && !hasDrum}
                           onSelect={() => {
                             if (isDrumOil && !hasDrum) {
                               return;
@@ -162,7 +196,13 @@ export function ProductSearchBox({
                                 </span>
                               )
                             ) : (
-                              <span className="text-muted-foreground">
+                              <span
+                                className={
+                                  product.tracksStock && product.localStock === 0
+                                    ? 'font-medium text-destructive'
+                                    : 'text-muted-foreground'
+                                }
+                              >
                                 Local: {product.localStock} · Depósito: {product.warehouseStock}
                               </span>
                             )}
@@ -178,11 +218,12 @@ export function ProductSearchBox({
         </Popover>
 
         <Button type="button" onClick={() => setManualOpen(true)}>
-          + Ítem Libre / Manual
+          <Plus data-icon="inline-start" />
+          Ítem Libre / Manual
         </Button>
       </div>
 
-      <Dialog open={manualOpen} onOpenChange={setManualOpen}>
+      <Dialog open={manualOpen} onOpenChange={handleManualOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Ítem libre / manual</DialogTitle>
@@ -191,17 +232,21 @@ export function ProductSearchBox({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <form onSubmit={handleManualSubmit} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="manual-description">Descripción *</Label>
               <Input
                 id="manual-description"
                 value={manualDescription}
                 onChange={(event) => setManualDescription(event.target.value)}
                 placeholder="Ej. Mano de obra, lavado"
+                aria-invalid={manualDescInvalid}
               />
+              {manualDescInvalid && (
+                <p className="text-xs text-destructive">Ingresá una descripción.</p>
+              )}
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="manual-price">Precio unitario (ARS) *</Label>
               <CurrencyInput
                 id="manual-price"
@@ -210,15 +255,20 @@ export function ProductSearchBox({
                 ariaLabel="Precio unitario en pesos"
                 placeholder="0,00"
               />
+              {manualPriceInvalid && (
+                <p className="text-xs text-destructive">
+                  El precio unitario debe ser mayor a $ 0.
+                </p>
+              )}
             </div>
-          </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setManualOpen(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={handleManualSubmit}>Agregar</Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => handleManualOpenChange(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">Agregar</Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

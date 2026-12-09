@@ -1,6 +1,10 @@
+import { Copy } from 'lucide-react';
+import { toast } from 'sonner';
+
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDateTime } from '@/lib/closing';
 
 import type { SalePaymentResponse, SaleResponse } from '@/types/sale';
 
@@ -48,6 +52,55 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
     return null;
   }
 
+  async function handleCopyReceipt() {
+    if (!sale) return;
+    const lines = [
+      `Comprobante #${sale.id} — ${operationLabels[sale.operationType] ?? sale.operationType}`,
+      `Fecha: ${formatDateTime(sale.operationDate)} · ${shiftLabels[sale.shift] ?? sale.shift}`,
+      ...(sale.vehicleService
+        ? [
+            `Vehículo: ${sale.vehicleService.licensePlate} (${sale.vehicleService.brandModel})`,
+            ...(sale.vehicleService.mileage != null ? [`Km: ${sale.vehicleService.mileage}`] : []),
+          ]
+        : []),
+      '--- Ítems ---',
+      ...sale.items.map(
+        (item) =>
+          `${item.quantity}x ${item.description} (${currencyFormatter.format(item.subtotal)})`
+      ),
+      `Total cobrado: ${currencyFormatter.format(sale.totalCharged)}`,
+      `Pagos: ${sale.payments
+        .map((p) => `${describePayment(p)}: ${currencyFormatter.format(p.amount)}`)
+        .join(' | ')}`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      toast.success('Comprobante copiado al portapapeles.');
+    } catch {
+      toast.error('No se pudo copiar el comprobante.');
+    }
+  }
+
+  async function handleCopyServiceCard() {
+    if (!sale?.vehicleService) return;
+    const itemsText = sale.items.map((item) => `${item.quantity}x ${item.description}`).join(', ');
+    const lines = [
+      `Ficha de Service — ${sale.vehicleService.licensePlate} (${sale.vehicleService.brandModel})`,
+      `Fecha: ${formatDateTime(sale.operationDate)}`,
+      ...(sale.vehicleService.mileage != null ? [`Kilometraje: ${sale.vehicleService.mileage} km`] : []),
+      `Ítems / Repuestos: ${itemsText}`,
+      ...(sale.vehicleService.technicalNotes
+        ? [`Observaciones: ${sale.vehicleService.technicalNotes}`]
+        : []),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      toast.success('Ficha de service copiada al portapapeles.');
+    } catch {
+      toast.error('No se pudo copiar la ficha de service.');
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
@@ -64,6 +117,8 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
             <span className="font-medium">{operationLabels[sale.operationType] ?? sale.operationType}</span>
             <span className="text-muted-foreground">Turno</span>
             <span className="font-medium">{shiftLabels[sale.shift] ?? sale.shift}</span>
+            <span className="text-muted-foreground">Fecha y hora</span>
+            <span className="font-medium">{formatDateTime(sale.operationDate)}</span>
             <span className="text-muted-foreground">Estado</span>
             <span className="font-medium">{sale.status === 'COMPLETED' ? 'Completada' : 'Anulada'}</span>
           </div>
@@ -145,7 +200,17 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={handleCopyReceipt}>
+            <Copy data-icon="inline-start" />
+            Copiar comprobante
+          </Button>
+          {sale.vehicleService && (
+            <Button type="button" variant="outline" onClick={handleCopyServiceCard}>
+              <Copy data-icon="inline-start" />
+              Copiar ficha de service
+            </Button>
+          )}
           <Button onClick={() => onOpenChange(false)}>Cerrar</Button>
         </DialogFooter>
       </DialogContent>

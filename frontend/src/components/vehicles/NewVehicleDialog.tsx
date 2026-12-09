@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -28,6 +28,12 @@ export function NewVehicleDialog({
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setLicensePlate(normalizePlate(initialPlate));
+    }
+  }, [open, initialPlate]);
 
   function normalizePlate(value: string): string {
     return value.replace(/\s+/g, '').replace(/-/g, '').toUpperCase();
@@ -69,8 +75,14 @@ export function NewVehicleDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="flex flex-col gap-2">
             <Label htmlFor="new-vehicle-plate">Patente *</Label>
             <Input
               id="new-vehicle-plate"
@@ -80,7 +92,7 @@ export function NewVehicleDialog({
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="new-vehicle-model">Marca y modelo *</Label>
             <Input
               id="new-vehicle-model"
@@ -90,7 +102,7 @@ export function NewVehicleDialog({
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="new-vehicle-owner">Dueño (opcional)</Label>
             <Input
               id="new-vehicle-owner"
@@ -100,7 +112,7 @@ export function NewVehicleDialog({
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="new-vehicle-phone">Teléfono (opcional)</Label>
             <Input
               id="new-vehicle-phone"
@@ -109,19 +121,19 @@ export function NewVehicleDialog({
               placeholder="Teléfono de contacto"
             />
           </div>
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={submitting || !licensePlate.trim() || !brandModel.trim()}
-          >
-            {submitting ? 'Guardando...' : 'Guardar vehículo'}
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              disabled={submitting || !licensePlate.trim() || !brandModel.trim()}
+            >
+              {submitting ? 'Guardando...' : 'Guardar vehículo'}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

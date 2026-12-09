@@ -2,6 +2,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+import { formatDateTime } from '@/lib/closing';
+
 import type { OperationType, PaymentMethod, Shift } from '@/types/common';
 import type { PosCartItem, PosPayment } from '@/store/usePosStore';
 import type { VehicleResponse } from '@/types/vehicle';
@@ -93,7 +95,9 @@ export function ReviewSaleDialog({
             <span className="text-muted-foreground">Turno</span>
             <span className="font-medium">{shiftLabels[shift]}</span>
             <span className="text-muted-foreground">Fecha y hora</span>
-            <span className="font-medium">{operationDate || 'Ahora'}</span>
+            <span className="font-medium">
+              {operationDate ? formatDateTime(operationDate) : 'Ahora'}
+            </span>
           </div>
 
           {operationType === 'SERVICE' && selectedVehicle && (

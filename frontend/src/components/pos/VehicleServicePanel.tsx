@@ -1,14 +1,22 @@
-import { useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { History, Plus, Search, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import {
+  Command,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 
-import { getVehicleByLicensePlate } from '@/api/vehicleApi';
+import { searchVehicles } from '@/api/vehicleApi';
 import { NewVehicleDialog } from '@/components/vehicles/NewVehicleDialog';
-import { toast } from 'sonner';
+import { VehicleHistorySheet } from '@/components/vehicles/VehicleHistorySheet';
 
 import type { VehicleResponse } from '@/types/vehicle';
 
@@ -22,10 +30,6 @@ interface VehicleServicePanelProps {
   onTechnicalNotesChange: (value: string) => void;
 }
 
-function normalizePlate(value: string): string {
-  return value.replace(/\s+/g, '').replace(/-/g, '').toUpperCase();
-}
-
 export function VehicleServicePanel({
   selectedVehicle,
   onSelectVehicle,
@@ -35,87 +39,196 @@ export function VehicleServicePanel({
   technicalNotes,
   onTechnicalNotesChange,
 }: VehicleServicePanelProps) {
-  const [plateInput, setPlateInput] = useState('');
+  const [open, setOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [results, setResults] = useState<VehicleResponse[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [newVehicleOpen, setNewVehicleOpen] = useState(false);
-  const plateInputRef = useRef<HTMLInputElement>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  useEffect(() => {
+    const trimmed = searchTerm.trim();
+    if (trimmed.length < 2) {
+      setResults([]);
+      setSearching(false);
+      setSearchError(null);
+      return;
+    }
+
+    let active = true;
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      setSearchError(null);
+      try {
+        const data = await searchVehicles(trimmed);
+        if (active) {
+          setResults(data);
+        }
+      } catch (error) {
+        if (active) {
+          setResults([]);
+          setSearchError(
+            error instanceof Error ? error.message : 'No se pudieron buscar vehículos.'
+          );
+        }
+      } finally {
+        if (active) {
+          setSearching(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [searchTerm]);
+
+  function handleSelect(vehicle: VehicleResponse) {
+    onSelectVehicle(vehicle);
+    setOpen(false);
+    setSearchTerm('');
+  }
 
   function handleClearVehicle() {
     onClearVehicle();
-    setPlateInput('');
-    plateInputRef.current?.focus();
+    setSearchTerm('');
   }
 
-  async function handleSearch() {
-    const normalized = normalizePlate(plateInput);
-    if (!normalized) {
-      return;
-    }
-    setSearching(true);
-    try {
-      const vehicle = await getVehicleByLicensePlate(normalized);
-      onSelectVehicle(vehicle);
-      toast.success('Vehículo encontrado.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se encontró el vehículo.');
-      onSelectVehicle(null);
-    } finally {
-      setSearching(false);
-    }
+  function handleOpenCreateWithTerm() {
+    setOpen(false);
+    setNewVehicleOpen(true);
   }
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
+    <div className="flex flex-col gap-4 rounded-lg border p-4">
       <h3 className="text-sm font-semibold">Datos del vehículo / service</h3>
 
-      <div className="space-y-2">
-        <Label htmlFor="vehicle-plate">Patente</Label>
-        <div className="flex gap-2">
-          <Input
-            id="vehicle-plate"
-            ref={plateInputRef}
-            value={plateInput}
-            onChange={(event) => setPlateInput(normalizePlate(event.target.value))}
-            placeholder="Ej. ABC123"
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleSearch();
+      <div className="flex flex-col gap-2">
+        <Label>Vehículo</Label>
+        <div className="flex flex-wrap gap-2">
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-w-48 flex-1 justify-start text-left font-normal"
+                >
+                  <Search data-icon="inline-start" />
+                  {selectedVehicle
+                    ? `${selectedVehicle.licensePlate} — ${selectedVehicle.brandModel}`
+                    : 'Buscar por patente, modelo o dueño...'}
+                </Button>
               }
-            }}
-          />
-          <Button type="button" variant="outline" onClick={handleSearch} disabled={searching}>
-            {searching ? 'Buscando...' : 'Buscar'}
-          </Button>
+            />
+            <PopoverContent className="w-96 max-w-full p-0" align="start">
+              <Command shouldFilter={false}>
+                <CommandInput
+                  placeholder="Patente, modelo o dueño..."
+                  value={searchTerm}
+                  onValueChange={setSearchTerm}
+                />
+                <CommandList>
+                  {searchTerm.trim().length < 2 && (
+                    <div className="p-3 text-center text-sm text-muted-foreground">
+                      Escribí al menos 2 caracteres para buscar.
+                    </div>
+                  )}
+                  {searching && (
+                    <div className="p-3 text-center text-sm text-muted-foreground">
+                      Buscando vehículos...
+                    </div>
+                  )}
+                  {!searching && searchError && (
+                    <div className="p-3 text-center text-sm text-destructive">
+                      {searchError}
+                    </div>
+                  )}
+                  {!searching &&
+                    !searchError &&
+                    searchTerm.trim().length >= 2 &&
+                    results.length === 0 && (
+                      <div className="flex flex-col items-center gap-2 p-3 text-center text-sm text-muted-foreground">
+                        <span>No se encontraron vehículos.</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={handleOpenCreateWithTerm}
+                        >
+                          <Plus data-icon="inline-start" />
+                          Crear vehículo &ldquo;{searchTerm.trim().toUpperCase()}&rdquo;
+                        </Button>
+                      </div>
+                    )}
+                  {!searching && !searchError && results.length > 0 && (
+                    <CommandGroup heading="Vehículos">
+                      {results.map((vehicle) => (
+                        <CommandItem
+                          key={vehicle.id}
+                          value={`${vehicle.id}-${vehicle.licensePlate}`}
+                          onSelect={() => handleSelect(vehicle)}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <div className="flex flex-col">
+                            <span className="font-medium">{vehicle.licensePlate}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {vehicle.brandModel}
+                              {vehicle.ownerName ? ` · ${vehicle.ownerName}` : ''}
+                            </span>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  )}
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+
           <Button type="button" onClick={() => setNewVehicleOpen(true)}>
-            + Nuevo Vehículo
+            <Plus data-icon="inline-start" />
+            Nuevo Vehículo
           </Button>
         </div>
       </div>
 
       {selectedVehicle && (
         <div className="flex items-start justify-between gap-2 rounded-md bg-muted/50 p-3 text-sm">
-          <div className="space-y-0.5">
+          <div className="flex flex-col gap-0.5">
             <p className="font-medium">{selectedVehicle.licensePlate}</p>
             <p className="text-muted-foreground">{selectedVehicle.brandModel}</p>
             {selectedVehicle.ownerName && (
               <p className="text-muted-foreground">Dueño: {selectedVehicle.ownerName}</p>
             )}
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={handleClearVehicle}
-            aria-label="Quitar vehículo"
-            title="Quitar vehículo"
-          >
-            <X />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setHistoryOpen(true)}
+            >
+              <History data-icon="inline-start" />
+              Ver historial
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={handleClearVehicle}
+              aria-label="Quitar vehículo"
+              title="Quitar vehículo"
+            >
+              <X />
+            </Button>
+          </div>
         </div>
       )}
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="vehicle-mileage">Kilometraje actual</Label>
         <Input
           id="vehicle-mileage"
@@ -130,7 +243,7 @@ export function VehicleServicePanel({
         />
       </div>
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="vehicle-notes">Observaciones técnicas / próximo service</Label>
         <Textarea
           id="vehicle-notes"
@@ -144,11 +257,17 @@ export function VehicleServicePanel({
       <NewVehicleDialog
         open={newVehicleOpen}
         onOpenChange={setNewVehicleOpen}
-        initialPlate={plateInput}
+        initialPlate={searchTerm}
         onCreated={(vehicle) => {
           onSelectVehicle(vehicle);
-          setPlateInput(vehicle.licensePlate);
+          setSearchTerm('');
         }}
+      />
+
+      <VehicleHistorySheet
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        vehicle={selectedVehicle}
       />
     </div>
   );
