@@ -18,10 +18,7 @@ interface VehicleHistorySheetProps {
   vehicle: VehicleResponse | null;
 }
 
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
+import { currencyFormatter } from '@/lib/currency';
 
 function formatDate(value: string): string {
   const date = new Date(value);

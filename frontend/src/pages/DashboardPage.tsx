@@ -19,10 +19,7 @@ import type { OilDrumResponse } from '@/types/oilDrum';
 import type { ProductResponse } from '@/types/product';
 import type { OpenOilDrumRequest } from '@/types/oilDrum';
 
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
+import { currencyFormatter } from '@/lib/currency';
 
 function todayIso(): string {
   const now = new Date();

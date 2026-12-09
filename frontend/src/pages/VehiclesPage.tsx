@@ -14,11 +14,8 @@ import { searchVehicles } from '@/api/vehicleApi';
 import { usePagination } from '@/lib/usePagination';
 import { toast } from 'sonner';
 
+import { normalizePlate } from '@/lib/plates';
 import type { VehicleResponse } from '@/types/vehicle';
-
-function normalizePlate(value: string): string {
-  return value.replace(/\s+/g, '').replace(/-/g, '').toUpperCase();
-}
 
 export function VehiclesPage() {
   const [vehicles, setVehicles] = useState<VehicleResponse[]>([]);

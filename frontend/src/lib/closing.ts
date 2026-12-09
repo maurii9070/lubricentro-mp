@@ -1,20 +1,13 @@
 import { currencyFormatter, formatCurrency } from '@/lib/currency';
+import { paymentLabels } from '@/lib/labels';
 
-import type { PaymentMethod, SaleUnit } from '@/types/common';
+import type { SaleUnit } from '@/types/common';
 import type {
   DailyClosingItemResponse,
   DailyClosingOperationResponse,
 } from '@/types/report';
 
 export { currencyFormatter, formatCurrency };
-
-const paymentLabels: Record<PaymentMethod, string> = {
-  CASH: 'Efectivo',
-  TRANSFER: 'Transferencia',
-  DEBIT: 'Débito',
-  CREDIT: 'Crédito',
-  QR: 'QR',
-};
 
 const literFormatter = new Intl.NumberFormat('es-AR', {
   minimumFractionDigits: 2,

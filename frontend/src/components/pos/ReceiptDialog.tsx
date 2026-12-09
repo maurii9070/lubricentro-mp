@@ -22,20 +22,8 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   QR: 'QR',
 };
 
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
-
-const shiftLabels: Record<string, string> = {
-  MORNING: 'Turno Mañana',
-  AFTERNOON: 'Turno Tarde',
-};
-
-const operationLabels: Record<string, string> = {
-  QUICK_SALE: 'Venta rápida',
-  SERVICE: 'Service de vehículo',
-};
+import { currencyFormatter } from '@/lib/currency';
+import { operationLabels, shiftLabels } from '@/lib/labels';
 
 function describePayment(payment: SalePaymentResponse): string {
   const label = PAYMENT_METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod;

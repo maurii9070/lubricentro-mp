@@ -24,10 +24,7 @@ interface InventoryTableProps {
   onHistory: (product: ProductResponse) => void;
 }
 
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
+import { currencyFormatter } from '@/lib/currency';
 
 function stockStatus(total: number, minStock: number): 'empty' | 'low' | 'ok' {
   if (total === 0) return 'empty';

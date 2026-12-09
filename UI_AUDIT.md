@@ -240,11 +240,11 @@
 ### Fase 2 — Estándares shadcn/ui (`base-nova`), primitivos faltantes y estados completos
 
 #### Bloque 2A — Instalación de primitivos y tokens base
-- [ ] Instalar vía CLI en `frontend/`: `npx shadcn@latest add field empty skeleton spinner alert toggle-group collapsible`.
-- [ ] Definir variables semánticas `--success`, `--warning`, `--info` (y sus `-foreground`) en `frontend/src/index.css`.
-- [ ] Fijar `theme="light"` en `frontend/src/components/ui/sonner.tsx`.
-- [ ] Mejorar `frontend/src/components/ui/currency-input.tsx` (soporte `aria-invalid` y selección limpia al clic de mouse).
-- [ ] Centralizar helpers duplicados (`currencyFormatter`, `paymentLabels`, `shiftLabels`, `operationLabels`, `normalizePlate`) en `src/lib/` y eliminar `src/App.css` + assets sin uso del template Vite.
+- [x] Instalar vía CLI en `frontend/`: `npx shadcn@latest add field empty skeleton spinner alert toggle-group collapsible`.
+- [x] Definir variables semánticas `--success`, `--warning`, `--info` (y sus `-foreground`) en `frontend/src/index.css`.
+- [x] Fijar `theme="light"` en `frontend/src/components/ui/sonner.tsx`.
+- [x] Mejorar `frontend/src/components/ui/currency-input.tsx` (soporte `aria-invalid` y selección limpia al clic de mouse).
+- [x] Centralizar helpers duplicados (`currencyFormatter`, `paymentLabels`, `shiftLabels`, `operationLabels`, `normalizePlate`) en `src/lib/` y eliminar `src/App.css` + assets sin uso del template Vite.
 
 #### Bloque 2B — Estandarización de componentes y formularios (Panel, POS y Cierre)
 - [ ] Envolver todos los `<SelectItem>` dentro de `<SelectGroup>` en `DashboardPage`, `DailyClosingPage`, `PaymentSummaryCard` y `table-pagination`.

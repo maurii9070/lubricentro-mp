@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { normalizePlate } from '@/lib/plates';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -23,10 +24,6 @@ export function EditVehicleDialog({ open, onOpenChange, vehicle, onSaved }: Edit
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  function normalizePlate(value: string): string {
-    return value.replace(/\s+/g, '').replace(/-/g, '').toUpperCase();
-  }
 
   useEffect(() => {
     if (!open || !vehicle) return;

@@ -30,15 +30,8 @@ import type {
   DrumConsumptionResponse,
   DrumPriceTypeConsumptionResponse,
 } from '@/types/report';
+import { paymentLabels, shiftLabels } from '@/lib/labels';
 import type { PaymentMethod, Shift } from '@/types/common';
-
-const paymentLabels: Record<PaymentMethod, string> = {
-  CASH: 'Efectivo',
-  TRANSFER: 'Transferencia',
-  DEBIT: 'Débito',
-  CREDIT: 'Crédito',
-  QR: 'QR',
-};
 
 const paymentOrder: PaymentMethod[] = ['CASH', 'TRANSFER', 'DEBIT', 'CREDIT', 'QR'];
 
@@ -46,12 +39,6 @@ const priceTypeLabels: Record<string, string> = {
   PARTICULAR: 'Particular',
   SERVICE: 'Service',
   UNCLASSIFIED: 'Sin clasificar',
-};
-
-const shiftLabels: Record<string, string> = {
-  ALL: 'Todo el día',
-  MORNING: 'Turno Mañana',
-  AFTERNOON: 'Turno Tarde',
 };
 
 const allShifts: Shift[] = ['MORNING', 'AFTERNOON'];

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { normalizePlate } from '@/lib/plates';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -34,10 +35,6 @@ export function NewVehicleDialog({
       setLicensePlate(normalizePlate(initialPlate));
     }
   }, [open, initialPlate]);
-
-  function normalizePlate(value: string): string {
-    return value.replace(/\s+/g, '').replace(/-/g, '').toUpperCase();
-  }
 
   async function handleSubmit() {
     if (!licensePlate.trim() || !brandModel.trim()) {

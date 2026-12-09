@@ -45,10 +45,7 @@ const INSTALLMENT_OPTIONS: { value: string; label: string }[] = [
   { value: '3', label: '3 cuotas' },
 ];
 
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-});
+import { currencyFormatter } from '@/lib/currency';
 
 export function PaymentSummaryCard({
   subtotal,
