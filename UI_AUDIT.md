@@ -270,11 +270,11 @@
 ### Fase 3 — Agilidad operativa y responsive
 
 #### Bloque 3A — Navegación, accesos rápidos y responsive
-- [ ] En `MainLayout.tsx`: badge de ítems pendientes en Mostrador, eliminar selector de turno duplicado de `PosPage`, sidebar `sticky top-0 h-dvh` en desktop y mejora compacta en mobile; persistir turno manual en `sessionStorage` (`useAppStore.ts`).
-- [ ] Agregar ruta fallback `*` en `App.tsx`.
-- [ ] Corregir `flex-wrap` responsive en barra de filtros de `InventoryPage`, buscador de patente en `VehicleServicePanel` y encabezados de sección en `DashboardPage`.
-- [ ] Conectar flujos entre módulos: `?lowStock=1` desde alertas de `DashboardPage` hacia `InventoryPage`, y acción "Nuevo service" desde `VehiclesTable` / `VehicleHistorySheet` hacia `PosPage` precargado.
-- [ ] Agregar atajo de teclado (`F2` / `/`) para buscador de productos en POS y modal/sheet de detalle rápido de operación (`Eye`) en `ClosingSalesTable` / `DailyClosingPage`.
+- [x] En `MainLayout.tsx`: badge de ítems pendientes en Mostrador, eliminar selector de turno duplicado de `PosPage`, sidebar `sticky top-0 h-dvh` en desktop y mejora compacta en mobile; persistir turno manual en `sessionStorage` (`useAppStore.ts`).
+- [x] Agregar ruta fallback `*` en `App.tsx`.
+- [x] Corregir `flex-wrap` responsive en barra de filtros de `InventoryPage`, buscador de patente en `VehicleServicePanel` y encabezados de sección en `DashboardPage`.
+- [x] Conectar flujos entre módulos: `?lowStock=1` desde alertas de `DashboardPage` hacia `InventoryPage`, y acción "Nuevo service" desde `VehiclesTable` / `VehicleHistorySheet` hacia `PosPage` precargado.
+- [x] Agregar atajo de teclado (`F2` / `/`) para buscador de productos en POS y modal/sheet de detalle rápido de operación (`Eye`) en `ClosingSalesTable` / `DailyClosingPage`.
 
 #### Bloque 3B — Reordenamiento ágil en `ReorderProductsDialog`
 - [ ] Agregar buscador interno para ubicar/resaltar productos en `ReorderProductsDialog.tsx`.

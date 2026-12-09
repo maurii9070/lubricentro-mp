@@ -8,12 +8,30 @@ interface AppStore {
   // Prepared for future stages: stock alerts and sales cart.
 }
 
+const SHIFT_STORAGE_KEY = 'lubricentro_mp_shift';
+
 const getInitialShift = (): Shift => {
+  try {
+    const storedShift = sessionStorage.getItem(SHIFT_STORAGE_KEY);
+    if (storedShift === 'MORNING' || storedShift === 'AFTERNOON') {
+      return storedShift;
+    }
+  } catch {
+    // Ignore storage access errors in restricted environments.
+  }
+
   const currentHour = new Date().getHours();
   return currentHour < 14 ? 'MORNING' : 'AFTERNOON';
 };
 
 export const useAppStore = create<AppStore>((set) => ({
   currentShift: getInitialShift(),
-  setCurrentShift: (shift) => set({ currentShift: shift }),
+  setCurrentShift: (shift) => {
+    try {
+      sessionStorage.setItem(SHIFT_STORAGE_KEY, shift);
+    } catch {
+      // Ignore storage access errors in restricted environments.
+    }
+    set({ currentShift: shift });
+  },
 }));

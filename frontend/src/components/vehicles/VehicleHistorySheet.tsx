@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Copy, History } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Copy, History, Wrench } from 'lucide-react';
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 
 import { getVehicleServiceHistory } from '@/api/vehicleApi';
+import { usePosStore } from '@/store/usePosStore';
 
 import type { VehicleResponse } from '@/types/vehicle';
 import type { SaleResponse } from '@/types/sale';
@@ -50,6 +52,7 @@ function serviceSummary(service: SaleResponse): string {
 }
 
 export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHistorySheetProps) {
+  const navigate = useNavigate();
   const [history, setHistory] = useState<SaleResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +127,19 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
               </p>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => {
+                  usePosStore.getState().setSelectedVehicle(vehicle);
+                  onOpenChange(false);
+                  navigate('/mostrador');
+                }}
+              >
+                <Wrench data-icon="inline-start" />
+                Nuevo service
+              </Button>
               <Button variant="outline" size="sm" onClick={handleCopyCard} disabled={loading || history.length === 0}>
                 <Copy data-icon="inline-start" />
                 Copiar última ficha

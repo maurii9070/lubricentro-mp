@@ -9,9 +9,11 @@ import {
   Wallet,
 } from 'lucide-react';
 
+import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAppStore } from '@/store/useAppStore';
+import { usePosStore } from '@/store/usePosStore';
 
 const APP_NAME = 'Lubricentro MP';
 
@@ -34,6 +36,7 @@ const routeTitles: Record<string, string> = {
 export function MainLayout() {
   const currentShift = useAppStore((state) => state.currentShift);
   const setCurrentShift = useAppStore((state) => state.setCurrentShift);
+  const pendingItemsCount = usePosStore((state) => state.items.length);
   const location = useLocation();
 
   useEffect(() => {
@@ -42,15 +45,22 @@ export function MainLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-muted/30 md:flex-row print:bg-white">
-      <aside className="flex w-full flex-col gap-4 border-b bg-background p-4 md:w-64 md:border-b-0 md:border-r print:hidden">
-        <div className="flex items-center gap-2">
-          <BarChart3 className="size-6 text-primary" />
-          <span className="text-lg font-semibold tracking-tight">Lubricentro MP</span>
+    <div className="flex min-h-dvh flex-col bg-muted/30 md:flex-row print:bg-white">
+      <aside className="flex w-full shrink-0 flex-col gap-3 border-b bg-background p-3 md:sticky md:top-0 md:h-dvh md:w-64 md:gap-4 md:border-b-0 md:border-r md:p-4 print:hidden">
+        <div className="flex items-center justify-between gap-2 md:justify-start">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="size-5 text-primary md:size-6" />
+            <span className="text-base font-semibold tracking-tight md:text-lg">
+              Lubricentro MP
+            </span>
+          </div>
+          <span className="text-xs font-medium text-muted-foreground md:hidden">
+            {currentShift === 'MORNING' ? 'Mañana' : 'Tarde'}
+          </span>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium uppercase text-muted-foreground">
+        <div className="flex flex-col gap-1.5 md:gap-2">
+          <span className="hidden text-xs font-medium uppercase text-muted-foreground md:inline">
             Turno activo
           </span>
           <ToggleGroup
@@ -74,26 +84,41 @@ export function MainLayout() {
           </ToggleGroup>
         </div>
 
-        <Separator />
+        <Separator className="hidden md:block" />
 
-        <nav className="flex flex-row gap-1 overflow-x-auto md:flex-col">
+        <nav className="flex flex-row gap-1 overflow-x-auto pb-0.5 md:flex-col md:overflow-x-visible md:pb-0">
           {navigationItems.map((item) => {
             const Icon = item.icon;
+            const showPendingBadge = item.to === '/mostrador' && pendingItemsCount > 0;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  `flex shrink-0 items-center justify-between gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors md:py-2 ${
                     isActive
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`
                 }
               >
-                <Icon className="size-4 shrink-0" />
-                <span className="whitespace-nowrap">{item.label}</span>
+                {({ isActive }) => (
+                  <>
+                    <span className="flex items-center gap-2.5 md:gap-3">
+                      <Icon className="size-4 shrink-0" />
+                      <span className="whitespace-nowrap">{item.label}</span>
+                    </span>
+                    {showPendingBadge && (
+                      <Badge
+                        variant={isActive ? 'secondary' : 'default'}
+                        className="ml-1 tabular-nums"
+                      >
+                        {pendingItemsCount}
+                      </Badge>
+                    )}
+                  </>
+                )}
               </NavLink>
             );
           })}

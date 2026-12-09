@@ -118,7 +118,7 @@ export function VehicleServicePanel({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-w-48 flex-1 justify-start text-left font-normal"
+                  className="w-full min-w-0 justify-start truncate text-left font-normal sm:min-w-48 sm:flex-1"
                 >
                   <Search data-icon="inline-start" />
                   {selectedVehicle

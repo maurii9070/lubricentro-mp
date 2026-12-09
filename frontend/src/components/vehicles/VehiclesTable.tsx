@@ -1,8 +1,10 @@
+import { useNavigate } from 'react-router-dom';
+import { History, Pencil, Wrench } from 'lucide-react';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { History, Pencil } from 'lucide-react';
-
+import { usePosStore } from '@/store/usePosStore';
 import type { VehicleResponse } from '@/types/vehicle';
 
 interface VehiclesTableProps {
@@ -12,6 +14,14 @@ interface VehiclesTableProps {
 }
 
 export function VehiclesTable({ vehicles, onEdit, onHistory }: VehiclesTableProps) {
+  const navigate = useNavigate();
+  const setSelectedVehicle = usePosStore((state) => state.setSelectedVehicle);
+
+  const handleNewService = (vehicle: VehicleResponse) => {
+    setSelectedVehicle(vehicle);
+    navigate('/mostrador');
+  };
+
   return (
     <div className="rounded-md border">
       <Table>
@@ -55,6 +65,10 @@ export function VehiclesTable({ vehicles, onEdit, onHistory }: VehiclesTableProp
                     <Button variant="ghost" size="sm" onClick={() => onHistory(vehicle)}>
                       <History data-icon="inline-start" />
                       Ver Historial
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleNewService(vehicle)}>
+                      <Wrench data-icon="inline-start" />
+                      Nuevo service
                     </Button>
                   </div>
                 </TableCell>

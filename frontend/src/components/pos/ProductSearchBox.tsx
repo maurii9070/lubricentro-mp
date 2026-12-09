@@ -109,6 +109,34 @@ export function ProductSearchBox({
     setManualOpen(false);
   }
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'F2') {
+        event.preventDefault();
+        setOpen(true);
+        return;
+      }
+
+      if (event.key === '/') {
+        const target = event.target as HTMLElement | null;
+        const tagName = target?.tagName;
+        if (
+          tagName === 'INPUT' ||
+          tagName === 'TEXTAREA' ||
+          tagName === 'SELECT' ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        event.preventDefault();
+        setOpen(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -116,7 +144,7 @@ export function ProductSearchBox({
           <PopoverTrigger
             render={
               <Button variant="outline" className="flex-1 justify-start text-muted-foreground">
-                Buscar producto por código, nombre o marca...
+                Buscar producto por código, nombre o marca... (F2 o /)
               </Button>
             }
           />

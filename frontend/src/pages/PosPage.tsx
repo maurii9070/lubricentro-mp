@@ -71,7 +71,6 @@ export function PosPage() {
   const resetPos = usePosStore((state) => state.resetPos);
 
   const currentShift = useAppStore((state) => state.currentShift);
-  const setCurrentShift = useAppStore((state) => state.setCurrentShift);
 
   const [openDrums, setOpenDrums] = useState<OilDrumResponse[]>([]);
   const [drumsError, setDrumsError] = useState<string | null>(null);
@@ -296,22 +295,6 @@ export function PosPage() {
               onChange={(event) => setOperationDate(event.target.value)}
               className="w-auto"
             />
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant={currentShift === 'MORNING' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setCurrentShift('MORNING')}
-            >
-              Turno Mañana
-            </Button>
-            <Button
-              variant={currentShift === 'AFTERNOON' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setCurrentShift('AFTERNOON')}
-            >
-              Turno Tarde
-            </Button>
           </div>
         </div>
       </div>

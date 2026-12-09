@@ -249,7 +249,7 @@ export function DashboardPage() {
 
       {/* Tambores */}
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Tambores de aceite abiertos</h2>
             <p className="text-sm text-muted-foreground">
@@ -311,14 +311,14 @@ export function DashboardPage() {
 
       {/* Alertas de stock bajo */}
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Alertas de stock bajo / sin stock</h2>
             <p className="text-sm text-muted-foreground">
               Productos envasados que alcanzaron su stock mínimo. Los aceites sueltos no se incluyen.
             </p>
           </div>
-          <Button variant="outline" onClick={() => navigate('/inventario')}>
+          <Button variant="outline" onClick={() => navigate('/inventario?lowStock=1')}>
             Ir a Inventario
           </Button>
         </div>

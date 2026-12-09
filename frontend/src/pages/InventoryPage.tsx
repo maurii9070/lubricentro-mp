@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -51,10 +52,13 @@ export function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [brandFilter, setBrandFilter] = useState('all');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [lowStockOnly, setLowStockOnly] = useState(
+    () => searchParams.get('lowStock') === '1',
+  );
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductResponse | null>(null);
@@ -229,8 +233,8 @@ export function InventoryPage() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:flex-wrap md:items-center">
-        <div className="min-w-60 flex-1">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-background p-4">
+        <div className="w-full min-w-0 md:min-w-60 md:flex-1">
           <InputGroup>
             <InputGroupAddon align="inline-start">
               <Search />
