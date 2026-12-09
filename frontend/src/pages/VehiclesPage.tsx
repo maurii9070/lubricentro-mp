@@ -65,7 +65,14 @@ export function VehiclesPage() {
     return vehicles.filter((vehicle) => {
       const plate = normalizePlate(vehicle.licensePlate);
       const model = vehicle.brandModel.toLowerCase();
-      return plate.includes(normalizedTerm) || model.includes(lowerTerm);
+      const owner = (vehicle.ownerName ?? '').toLowerCase();
+      const phone = (vehicle.phone ?? '').toLowerCase();
+      return (
+        plate.includes(normalizedTerm) ||
+        model.includes(lowerTerm) ||
+        owner.includes(lowerTerm) ||
+        phone.includes(lowerTerm)
+      );
     });
   }, [vehicles, debouncedTerm]);
 
@@ -100,8 +107,8 @@ export function VehiclesPage() {
           </p>
         </div>
         <Button onClick={() => setNewVehicleOpen(true)}>
-          <Plus className="size-4" />
-          + Nuevo Vehículo
+          <Plus data-icon="inline-start" />
+          Nuevo Vehículo
         </Button>
       </div>
 
@@ -113,7 +120,7 @@ export function VehiclesPage() {
             setSearchTerm(event.target.value);
             setPage(1);
           }}
-          placeholder="Buscar por patente o modelo (ej. AB482YZ, COROLLA)"
+          placeholder="Buscar por patente, modelo, dueño o teléfono (ej. AB482YZ, COROLLA)"
           className="h-9"
         />
         <p className="text-xs text-muted-foreground">

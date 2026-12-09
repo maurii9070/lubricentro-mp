@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { Copy, Printer } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { ClosingSalesTable } from '@/components/closing/ClosingSalesTable';
@@ -150,24 +150,46 @@ export function DailyClosingPage() {
   const [shiftFilter, setShiftFilter] = useState<'ALL' | 'MORNING' | 'AFTERNOON'>('ALL');
   const [report, setReport] = useState<DailyClosingReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [generatedAt, setGeneratedAt] = useState('');
+  const [copied, setCopied] = useState(false);
+  const requestIdRef = useRef(0);
 
   const [cancelTarget, setCancelTarget] = useState<DailyClosingOperationResponse | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
+  function shiftDate(baseDate: string, days: number): string {
+    const parsed = new Date(`${baseDate || todayIso()}T12:00:00`);
+    parsed.setDate(parsed.getDate() + days);
+    const year = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, '0');
+    const day = String(parsed.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   async function loadReport() {
+    if (!date) return;
+    const requestId = ++requestIdRef.current;
     setLoading(true);
+    setError(null);
     try {
       const shift = shiftFilter === 'ALL' ? undefined : (shiftFilter as Shift);
       const data = await getDailyClosingReport(date, shift);
+      if (requestId !== requestIdRef.current) return;
       setReport(data);
       setGeneratedAt(new Date().toLocaleString('es-AR'));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo cargar el cierre de caja.');
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      const message = err instanceof Error ? err.message : 'No se pudo cargar el cierre de caja.';
+      setReport(null);
+      setError(message);
+      toast.error(message);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }
 
@@ -210,6 +232,8 @@ export function DailyClosingPage() {
     }
     try {
       await navigator.clipboard.writeText(buildWhatsAppText(report, shiftFilter));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
       toast.success('Resumen copiado al portapapeles.');
     } catch {
       toast.error('No se pudo copiar el resumen.');
@@ -237,25 +261,55 @@ export function DailyClosingPage() {
             Imprimir / Guardar PDF
           </Button>
           <Button onClick={handleCopyWhatsApp} disabled={!report || loading}>
-            <Copy className="size-4" />
-            Copiar Resumen para WhatsApp
+            {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
+            {copied ? 'Copiado' : 'Copiar Resumen para WhatsApp'}
           </Button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:items-start md:gap-4 print:hidden">
-        <div className="space-y-2 md:w-44">
+      <div className="flex flex-col gap-3 rounded-lg border bg-background p-4 md:flex-row md:items-start md:gap-6 print:hidden">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="closing-date">Fecha</Label>
-          <Input
-            id="closing-date"
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            className="h-8 box-border"
-          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setDate(shiftDate(date, -1))}
+              aria-label="Día anterior"
+              title="Día anterior"
+            >
+              <ChevronLeft />
+            </Button>
+            <Input
+              id="closing-date"
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              className="h-8 w-40 box-border"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setDate(shiftDate(date, 1))}
+              aria-label="Día siguiente"
+              title="Día siguiente"
+            >
+              <ChevronRight />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDate(todayIso())}
+              disabled={date === todayIso()}
+            >
+              Hoy
+            </Button>
+          </div>
         </div>
 
-        <div className="space-y-2 md:w-56">
+        <div className="flex flex-col gap-2 md:w-56">
           <Label>Turno</Label>
           <Select
             value={shiftFilter}
@@ -280,6 +334,13 @@ export function DailyClosingPage() {
 
       {loading ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Cargando cierre de caja...</p>
+      ) : error ? (
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={() => void loadReport()}>
+            Reintentar
+          </Button>
+        </div>
       ) : !report ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Sin datos.</p>
       ) : (
@@ -475,6 +536,7 @@ export function DailyClosingPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={cancelling}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={handleCancel}
               disabled={cancelling || !cancelReason.trim()}
             >

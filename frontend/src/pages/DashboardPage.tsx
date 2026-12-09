@@ -101,6 +101,7 @@ export function DashboardPage() {
       await loadData();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo cerrar el tambor.');
+      throw error;
     }
   }
 

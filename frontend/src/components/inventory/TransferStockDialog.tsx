@@ -47,10 +47,12 @@ export function TransferStockDialog({
 
   useEffect(() => {
     if (open) {
-      setFromLocation('WAREHOUSE');
+      const defaultOrigin: TransferOrigin =
+        (product?.warehouseStock ?? 0) > 0 ? 'WAREHOUSE' : 'LOCAL';
+      setFromLocation(defaultOrigin);
       setQuantity(1);
     }
-  }, [open]);
+  }, [open, product]);
 
   async function handleSubmit() {
     if (!product) return;
@@ -122,19 +124,38 @@ export function TransferStockDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="transfer-quantity">Cantidad *</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="transfer-quantity">Cantidad *</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={available <= 0 || submitting}
+                onClick={() => setQuantity(available)}
+              >
+                Todo ({available})
+              </Button>
+            </div>
             <Input
               id="transfer-quantity"
               type="number"
               min={1}
+              max={available > 0 ? available : undefined}
               step={1}
               value={quantity}
+              aria-invalid={quantity > available || quantity <= 0}
               onChange={(event) => setQuantity(Number(event.target.value))}
             />
-            <p className="text-xs text-muted-foreground">
-              Se mueven del {originLabel.toLowerCase()} al {destinationLabel}. Disponible en{' '}
-              {originLabel.toLowerCase()}: {available}.
-            </p>
+            {quantity > available ? (
+              <p className="text-xs text-destructive">
+                No hay stock suficiente en {originLabel.toLowerCase()}. Disponible: {available}.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Se mueven del {originLabel.toLowerCase()} al {destinationLabel}. Disponible en{' '}
+                {originLabel.toLowerCase()}: {available}.
+              </p>
+            )}
           </div>
         </div>
 
@@ -142,7 +163,10 @@ export function TransferStockDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
             Cancelar
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting}>
+          <Button
+            onClick={handleSubmit}
+            disabled={submitting || !quantity || quantity <= 0 || !Number.isInteger(quantity) || quantity > available}
+          >
             {submitting ? 'Trasladando...' : 'Trasladar'}
           </Button>
         </DialogFooter>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Copy } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -43,8 +44,7 @@ function serviceSummary(service: SaleResponse): string {
     `Patente: ${plate}`,
     `Fecha: ${formatDate(service.operationDate)}`,
     `Kilometraje: ${km != null ? km : '-'}`,
-    `Filtros/Ítems: ${items || '-'}`,
-    `Aceite y repuestos: ${items || '-'}`,
+    `Ítems / Repuestos: ${items || '-'}`,
     `Próximo cambio: ${notes || '-'}`,
   ].join('\n');
 }
@@ -52,10 +52,14 @@ function serviceSummary(service: SaleResponse): string {
 export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHistorySheetProps) {
   const [history, setHistory] = useState<SaleResponse[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     if (!open || !vehicle) return;
     let active = true;
+    setHistory([]);
+    setError(null);
     setLoading(true);
     void getVehicleServiceHistory(vehicle.id)
       .then((data) => {
@@ -65,9 +69,11 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
         );
         setHistory(sorted);
       })
-      .catch((error) => {
+      .catch((err) => {
         if (active) {
-          toast.error(error instanceof Error ? error.message : 'No se pudo cargar el historial.');
+          const message = err instanceof Error ? err.message : 'No se pudo cargar el historial.';
+          setError(message);
+          toast.error(message);
         }
       })
       .finally(() => {
@@ -76,21 +82,24 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
     return () => {
       active = false;
     };
-  }, [open, vehicle]);
+  }, [open, vehicle, reloadTick]);
 
-  async function handleCopyCard() {
-    if (history.length === 0) {
-      toast.error('No hay services registrados para copiar.');
-      return;
-    }
-    const last = history[0];
-    const text = serviceSummary(last);
+  const handleCopyService = useCallback(async (service: SaleResponse) => {
+    const text = serviceSummary(service);
     try {
       await navigator.clipboard.writeText(text);
       toast.success('Ficha copiada al portapapeles.');
     } catch {
       toast.error('No se pudo copiar la ficha.');
     }
+  }, []);
+
+  async function handleCopyCard() {
+    if (history.length === 0) {
+      toast.error('No hay services registrados para copiar.');
+      return;
+    }
+    await handleCopyService(history[0]);
   }
 
   return (
@@ -116,8 +125,9 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
             </div>
 
             <div className="flex justify-end">
-              <Button variant="outline" size="sm" onClick={handleCopyCard} disabled={history.length === 0}>
-                Copiar Ficha / Tarjeta
+              <Button variant="outline" size="sm" onClick={handleCopyCard} disabled={loading || history.length === 0}>
+                <Copy data-icon="inline-start" />
+                Copiar última ficha
               </Button>
             </div>
           </div>
@@ -128,6 +138,13 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
         <div className="flex-1 overflow-auto px-4 pb-4">
           {loading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Cargando historial...</p>
+          ) : error ? (
+            <div className="flex flex-col items-start gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
+              <span>{error}</span>
+              <Button variant="outline" size="sm" onClick={() => setReloadTick((tick) => tick + 1)}>
+                Reintentar
+              </Button>
+            </div>
           ) : history.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               Sin services registrados para este vehículo.
@@ -147,9 +164,20 @@ export function VehicleHistorySheet({ open, onOpenChange, vehicle }: VehicleHist
                         </span>
                       )}
                     </div>
-                    <span className="font-semibold tabular-nums">
-                      {currencyFormatter.format(service.totalCharged)}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold tabular-nums">
+                        {currencyFormatter.format(service.totalCharged)}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Copiar ficha de este service"
+                        onClick={() => void handleCopyService(service)}
+                      >
+                        <Copy />
+                      </Button>
+                    </div>
                   </div>
 
                   {service.items.length > 0 && (

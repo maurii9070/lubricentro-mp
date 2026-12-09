@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -10,11 +11,13 @@ import type { OilDrumResponse } from '@/types/oilDrum';
 
 interface OilDrumCardProps {
   drum: OilDrumResponse;
-  onClose: (drum: OilDrumResponse, notes?: string | null) => void;
+  onClose: (drum: OilDrumResponse, notes?: string | null) => Promise<void>;
 }
 
 export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
+  const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState('');
+  const [closing, setClosing] = useState(false);
 
   const percentage = Math.max(0, Math.min(100, drum.remainingPercentage));
 
@@ -65,7 +68,16 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
         )}
       </CardContent>
       <CardFooter>
-        <AlertDialog>
+        <AlertDialog
+          open={open}
+          onOpenChange={(nextOpen) => {
+            if (closing) return;
+            setOpen(nextOpen);
+            if (!nextOpen) {
+              setNotes('');
+            }
+          }}
+        >
           <AlertDialogTrigger render={<Button variant="destructive" size="sm" className="w-full" />}>
             Cerrar por Merma / Vacío
           </AlertDialogTrigger>
@@ -84,17 +96,31 @@ export function OilDrumCard({ drum, onClose }: OilDrumCardProps) {
                 onChange={(event) => setNotes(event.target.value)}
                 placeholder="Ej. Tambor vacío"
                 maxLength={255}
+                disabled={closing}
               />
             </div>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setNotes('')}>Cancelar</AlertDialogCancel>
+              <AlertDialogCancel disabled={closing} onClick={() => setNotes('')}>
+                Cancelar
+              </AlertDialogCancel>
               <AlertDialogAction
-                onClick={() => {
-                  onClose(drum, notes.trim() || null);
-                  setNotes('');
+                disabled={closing}
+                onClick={async (event) => {
+                  event.preventDefault();
+                  setClosing(true);
+                  try {
+                    await onClose(drum, notes.trim() || null);
+                    setOpen(false);
+                    setNotes('');
+                  } catch {
+                    // Error toast is handled by the parent
+                  } finally {
+                    setClosing(false);
+                  }
                 }}
               >
-                Confirmar
+                {closing && <Loader2 className="animate-spin" data-icon="inline-start" />}
+                {closing ? 'Cerrando...' : 'Confirmar'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

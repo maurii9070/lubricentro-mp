@@ -118,19 +118,27 @@ export function StockMovementsSheet({
 }: StockMovementsSheetProps) {
   const [movements, setMovements] = useState<StockMovementResponse[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [filters, setFilters] = useState<MovementFilters>({ ...emptyMovementFilters });
 
   useEffect(() => {
     if (open) setFilters({ ...emptyMovementFilters });
     if (!open || !product) return;
     let active = true;
+    setMovements([]);
+    setError(null);
     setLoading(true);
     void getMovementsByProduct(product.id)
       .then((data) => {
         if (active) setMovements(data);
       })
-      .catch((error) => {
-        if (active) toast.error(error instanceof Error ? error.message : 'No se pudo cargar el historial.');
+      .catch((err) => {
+        if (active) {
+          const message = err instanceof Error ? err.message : 'No se pudo cargar el historial.';
+          setError(message);
+          toast.error(message);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -138,7 +146,7 @@ export function StockMovementsSheet({
     return () => {
       active = false;
     };
-  }, [open, product]);
+  }, [open, product, reloadTick]);
 
   const operations = useMemo(() => groupMovements(movements), [movements]);
 
@@ -280,6 +288,13 @@ export function StockMovementsSheet({
         <div className="flex-1 overflow-auto px-4 pb-4">
           {loading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Cargando...</p>
+          ) : error ? (
+            <div className="flex flex-col items-start gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
+              <span>{error}</span>
+              <Button variant="outline" size="sm" onClick={() => setReloadTick((tick) => tick + 1)}>
+                Reintentar
+              </Button>
+            </div>
           ) : operations.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               Sin movimientos registrados.

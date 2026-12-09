@@ -228,12 +228,12 @@
 - [x] Formatear `operationDate` en `ReviewSaleDialog.tsx` con `formatDateTime`, y agregar fecha/hora + botones "Copiar comprobante" / "Copiar ficha de service" en `ReceiptDialog.tsx`.
 
 #### Bloque 1C — Tambores, Cierre de Caja, Inventario y Vehículos (bugs críticos)
-- [ ] Controlar `AlertDialog` de cierre en `OilDrumCard.tsx` con estado `closing` + `Spinner`, esperando `await onClose(...)` y cerrando solo en éxito.
-- [ ] En `DailyClosingPage.tsx`: evitar mostrar el reporte del día anterior ante error (limpiar `report` y mostrar error con "Reintentar"), agregar guard `!date`, botones rápidos `‹ Ayer / Hoy / ›`, feedback "Copiado" y `variant="destructive"` en anulación.
-- [ ] Corregir bug de líneas duplicadas en `serviceSummary` de `VehicleHistorySheet.tsx`, renombrar a "Copiar última ficha" y sumar botón de copiar por tarjeta.
-- [ ] Limpiar estado stale al abrir `StockMovementsSheet.tsx` y `VehicleHistorySheet.tsx`, y agregar estado de error con "Reintentar".
-- [ ] En `VehiclesPage.tsx`: arreglar doble `+` en botón "Nuevo vehículo" e incluir `ownerName` y `phone` en la búsqueda.
-- [ ] En `TransferStockDialog.tsx`: elegir origen por defecto inteligente (`WAREHOUSE` si `warehouseStock > 0`, si no `LOCAL`), deshabilitar submit si `quantity > available` y agregar botón rápido "Todo ({available})".
+- [x] Controlar `AlertDialog` de cierre en `OilDrumCard.tsx` con estado `closing` + `Spinner`, esperando `await onClose(...)` y cerrando solo en éxito.
+- [x] En `DailyClosingPage.tsx`: evitar mostrar el reporte del día anterior ante error (limpiar `report` y mostrar error con "Reintentar"), agregar guard `!date`, botones rápidos `‹ Ayer / Hoy / ›`, feedback "Copiado" y `variant="destructive"` en anulación.
+- [x] Corregir bug de líneas duplicadas en `serviceSummary` de `VehicleHistorySheet.tsx`, renombrar a "Copiar última ficha" y sumar botón de copiar por tarjeta.
+- [x] Limpiar estado stale al abrir `StockMovementsSheet.tsx` y `VehicleHistorySheet.tsx`, y agregar estado de error con "Reintentar".
+- [x] En `VehiclesPage.tsx`: arreglar doble `+` en botón "Nuevo vehículo" e incluir `ownerName` y `phone` en la búsqueda.
+- [x] En `TransferStockDialog.tsx`: elegir origen por defecto inteligente (`WAREHOUSE` si `warehouseStock > 0`, si no `LOCAL`), deshabilitar submit si `quantity > available` y agregar botón rápido "Todo ({available})".
 
 ---
 
