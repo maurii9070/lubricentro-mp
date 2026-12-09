@@ -226,6 +226,19 @@ class VehicleServiceTest {
         verify(vehicleRepository).searchByTerm("ab123cd");
     }
 
+    @Test
+    void searchVehiclesShouldNormalizeOwnerNameTerm() {
+        Vehicle vehicle = vehicle(1L, "AB123CD", "Toyota Corolla");
+        vehicle.setOwnerName("Ana Pérez");
+        when(vehicleRepository.searchByTerm("anapérez")).thenReturn(List.of(vehicle));
+
+        List<VehicleResponse> responses = vehicleService.searchVehicles(" Ana Pérez ");
+
+        assertEquals(1, responses.size());
+        assertEquals("Ana Pérez", responses.get(0).ownerName());
+        verify(vehicleRepository).searchByTerm("anapérez");
+    }
+
     private VehicleRequest request(String licensePlate, String brandModel, String ownerName, String phone) {
         return new VehicleRequest(licensePlate, brandModel, ownerName, phone);
     }
