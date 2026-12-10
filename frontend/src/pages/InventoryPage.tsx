@@ -36,10 +36,11 @@ import { TransferStockDialog } from '@/components/inventory/TransferStockDialog'
 import { ManualAdjustmentDialog } from '@/components/inventory/ManualAdjustmentDialog';
 import { StockMovementsSheet } from '@/components/inventory/StockMovementsSheet';
 import { ReorderProductsDialog } from '@/components/inventory/ReorderProductsDialog';
-import { AlertCircle, ArrowUpDown, Package, Plus, Search, X } from 'lucide-react';
+import { AlertCircle, ArrowUpDown, FileSpreadsheet, Loader2, Package, Plus, Search, X } from 'lucide-react';
 
 import { listProducts } from '@/api/productApi';
 import { listCategories } from '@/api/categoryApi';
+import { downloadInventoryExcel } from '@/api/reportApi';
 import { isLooseOilCategory } from '@/constants/categories';
 import { usePagination } from '@/lib/usePagination';
 import { toast } from 'sonner';
@@ -63,6 +64,7 @@ export function InventoryPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductResponse | null>(null);
   const [reorderOpen, setReorderOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
@@ -212,6 +214,20 @@ export function InventoryPage() {
     setPage(1);
   }
 
+  async function handleExportExcel() {
+    setExporting(true);
+    try {
+      await downloadInventoryExcel();
+      toast.success('Excel de inventario descargado.');
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'No se pudo exportar el inventario a Excel.'
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -222,6 +238,14 @@ export function InventoryPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" disabled={exporting} onClick={handleExportExcel}>
+            {exporting ? (
+              <Loader2 className="animate-spin" data-icon="inline-start" />
+            ) : (
+              <FileSpreadsheet data-icon="inline-start" />
+            )}
+            {exporting ? 'Exportando...' : 'Exportar Excel'}
+          </Button>
           <Button variant="outline" onClick={() => setReorderOpen(true)}>
             <ArrowUpDown data-icon="inline-start" />
             Ordenar
