@@ -106,9 +106,10 @@ class ReportServiceTest {
         when(vehicleServiceRepository.findBySaleIdInWithVehicle(List.of(1L, 2L)))
                 .thenReturn(List.of(vehicleService));
 
-        Product drumOil = product(10L, "ACEITE 15W40 TAMBOR", "Aceite Tambor");
-        Product oilFilter = product(20L, "FILTRO DE ACEITE WEGA", "Filtro de Aceite");
-        Product airFilter = product(21L, "FILTRO DE AIRE WEGA", "Filtro de Aire");
+        Product drumOil = product(10L, "ACEITE 15W40 TAMBOR", "ELF", "Aceite Tambor");
+        Product packagedOil = product(11L, "7000 10W40 X4L", "TOTAL", "Aceite Envasado");
+        Product oilFilter = product(20L, "FILTRO DE ACEITE WEGA", "WEGA", "Filtro de Aceite");
+        Product airFilter = product(21L, "FILTRO DE AIRE WEGA", "WEGA", "Filtro de Aire");
         when(saleDetailRepository.findBySaleIdInWithProductAndCategory(List.of(1L, 2L)))
                 .thenReturn(List.of(
                         detail(quickSale, oilFilter, "FILTRO DE ACEITE WEGA", "1.00", "3000.00", null),
@@ -122,20 +123,21 @@ class ReportServiceTest {
                         ),
                         detail(
                                 serviceSale,
-                                drumOil,
-                                "ACEITE 15W40 TAMBOR",
-                                "2.50",
+                                packagedOil,
+                                "7000 10W40 X4L",
+                                "1.00",
                                 "6000.00",
-                                PriceType.SERVICE
+                                PriceType.PARTICULAR
                         ),
-                        detail(serviceSale, airFilter, "FILTRO DE AIRE WEGA", "1.00", "2500.00", null)
+                        detail(serviceSale, airFilter, "FILTRO DE AIRE WEGA", "1.00", "2500.00", null),
+                        detail(serviceSale, null, "MANO DE OBRA", "1.00", "5000.00", null)
                 ));
         when(stockMovementRepository.sumConsumedLitersBetween(
                 eq(StockLocation.OPEN_DRUM),
                 anyList(),
                 eq(FROM),
                 eq(TO)
-        )).thenReturn(List.of(new DrumConsumptionResponse(10L, "Aceite 15W40", new BigDecimal("4.50"))));
+        )).thenReturn(List.of(new DrumConsumptionResponse(10L, "Aceite 15W40", "ELF", new BigDecimal("4.50"))));
         when(saleDetailRepository.sumDrumSalesByPriceTypeAndShiftBetween(
                 SaleStatus.COMPLETED,
                 Shift.MORNING,
@@ -146,6 +148,7 @@ class ReportServiceTest {
                 new DrumPriceTypeConsumptionResponse(
                         10L,
                         "Aceite 15W40",
+                        "ELF",
                         PriceType.PARTICULAR,
                         new BigDecimal("2.00"),
                         new BigDecimal("17000.00")
@@ -153,6 +156,7 @@ class ReportServiceTest {
                 new DrumPriceTypeConsumptionResponse(
                         10L,
                         "Aceite 15W40",
+                        "ELF",
                         PriceType.SERVICE,
                         new BigDecimal("4.50"),
                         new BigDecimal("31500.00")
@@ -193,22 +197,35 @@ class ReportServiceTest {
 
         assertEquals(1, quickOperation.items().size());
         assertEquals("FILTRO DE ACEITE WEGA", quickOperation.items().get(0).productName());
+        assertEquals("WEGA", quickOperation.items().get(0).productBrand());
+        assertEquals("Filtro de Aceite", quickOperation.items().get(0).categoryName());
         assertEquals(SaleUnit.UNIT, quickOperation.items().get(0).unit());
         assertEquals(
                 0,
                 new BigDecimal("3000.00").compareTo(quickOperation.items().get(0).subtotal())
         );
 
-        assertEquals(3, serviceOperation.items().size());
+        assertEquals(4, serviceOperation.items().size());
         assertEquals(SaleUnit.LITER, serviceOperation.items().get(0).unit());
+        assertEquals("ELF", serviceOperation.items().get(0).productBrand());
+        assertEquals("Aceite Tambor", serviceOperation.items().get(0).categoryName());
         assertEquals(0, new BigDecimal("2.00").compareTo(serviceOperation.items().get(0).quantity()));
         assertEquals(PriceType.SERVICE, serviceOperation.items().get(0).priceType());
 
+        assertEquals(SaleUnit.UNIT, serviceOperation.items().get(1).unit());
+        assertEquals("TOTAL", serviceOperation.items().get(1).productBrand());
+        assertEquals("Aceite Envasado", serviceOperation.items().get(1).categoryName());
+
+        assertNull(serviceOperation.items().get(3).productBrand());
+        assertNull(serviceOperation.items().get(3).categoryName());
+
         assertEquals(1, report.drumConsumption().size());
         assertEquals("Aceite 15W40", report.drumConsumption().get(0).productName());
+        assertEquals("ELF", report.drumConsumption().get(0).productBrand());
         assertEquals(0, new BigDecimal("4.50").compareTo(report.drumConsumption().get(0).consumedLiters()));
 
         assertEquals(2, report.drumPriceTypeConsumption().size());
+        assertEquals("ELF", report.drumPriceTypeConsumption().get(0).productBrand());
         assertEquals(PriceType.PARTICULAR, report.drumPriceTypeConsumption().get(0).priceType());
         assertEquals(0, new BigDecimal("2.00").compareTo(report.drumPriceTypeConsumption().get(0).liters()));
         assertEquals(0, new BigDecimal("17000.00").compareTo(report.drumPriceTypeConsumption().get(0).amount()));
@@ -403,13 +420,14 @@ class ReportServiceTest {
         return vehicleService;
     }
 
-    private Product product(Long id, String name, String categoryName) {
+    private Product product(Long id, String name, String brand, String categoryName) {
         Category category = new Category();
         category.setId(id + 100);
         category.setName(categoryName);
         Product product = new Product();
         product.setId(id);
         product.setName(name);
+        product.setBrand(brand);
         product.setCategory(category);
         product.setListPrice(new BigDecimal("1000.00"));
         return product;

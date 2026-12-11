@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 public record DrumPriceTypeConsumptionResponse(
         Long productId,
         String productName,
+        String productBrand,
         PriceType priceType,
         BigDecimal liters,
         BigDecimal amount
