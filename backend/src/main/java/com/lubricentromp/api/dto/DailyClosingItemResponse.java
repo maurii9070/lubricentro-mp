@@ -8,6 +8,8 @@ public record DailyClosingItemResponse(
         Long productId,
         String description,
         String productName,
+        String productBrand,
+        String categoryName,
         BigDecimal quantity,
         SaleUnit unit,
         BigDecimal unitPrice,

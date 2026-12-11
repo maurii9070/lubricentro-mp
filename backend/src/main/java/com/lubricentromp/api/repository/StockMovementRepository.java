@@ -27,6 +27,7 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
             SELECT new com.lubricentromp.api.dto.DrumConsumptionResponse(
                 m.product.id,
                 m.product.name,
+                m.product.brand,
                 SUM(m.quantity) * -1
             )
             FROM StockMovement m
@@ -34,7 +35,7 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
               AND m.movementType IN :movementTypes
               AND m.movementDate >= :from
               AND m.movementDate < :to
-            GROUP BY m.product.id, m.product.name
+            GROUP BY m.product.id, m.product.name, m.product.brand
             ORDER BY m.product.name ASC
             """)
     List<DrumConsumptionResponse> sumConsumedLitersBetween(

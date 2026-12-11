@@ -123,6 +123,7 @@ public class ReportService {
             drumConsumption.add(new DrumConsumptionResponse(
                     consumption.productId(),
                     consumption.productName(),
+                    consumption.productBrand(),
                     SaleMapper.normalizeMoney(consumption.consumedLiters())
             ));
         }
@@ -146,6 +147,7 @@ public class ReportService {
                 .map(item -> new DrumPriceTypeConsumptionResponse(
                         item.productId(),
                         item.productName(),
+                        item.productBrand(),
                         item.priceType(),
                         SaleMapper.normalizeQuantity(item.liters()),
                         SaleMapper.normalizeMoney(item.amount())
@@ -234,6 +236,8 @@ public class ReportService {
                 product == null ? null : product.getId(),
                 detail.getDescriptionSnapshot(),
                 product == null ? detail.getDescriptionSnapshot() : product.getName(),
+                product == null ? null : product.getBrand(),
+                categoryName,
                 quantity,
                 unitFor(categoryName),
                 unitPrice,

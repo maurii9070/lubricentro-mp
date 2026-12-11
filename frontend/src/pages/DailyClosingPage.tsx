@@ -23,6 +23,7 @@ import { cancelSale } from '@/api/saleApi';
 import {
   describeOperationPayments,
   describeOperationSale,
+  formatBrandAndName,
   formatCurrency,
   formatDateTime,
   formatLongDate,
@@ -119,7 +120,7 @@ function buildWhatsAppText(
     lines.push('*Litros descontados por tambor:*');
     for (const drum of report.drumConsumption) {
       lines.push(
-        `  • ${drum.productName}: ${formatQuantity(drum.consumedLiters, 'LITER')} descontados`
+        `  • ${formatBrandAndName(drum.productName, drum.productBrand)}: ${formatQuantity(drum.consumedLiters, 'LITER')} descontados`
       );
     }
   }
@@ -129,7 +130,7 @@ function buildWhatsAppText(
     lines.push('*Ventas de tambores por tarifa:*');
     for (const item of report.drumPriceTypeConsumption) {
       lines.push(
-        `  • ${item.productName} (${priceTypeLabels[item.priceType ?? 'UNCLASSIFIED']}): ${formatQuantity(item.liters, 'LITER')} - ${formatCurrency(item.amount)}`
+        `  • ${formatBrandAndName(item.productName, item.productBrand)} (${priceTypeLabels[item.priceType ?? 'UNCLASSIFIED']}): ${formatQuantity(item.liters, 'LITER')} - ${formatCurrency(item.amount)}`
       );
     }
   }
@@ -460,7 +461,9 @@ export function DailyClosingPage() {
                 {report.drumConsumption.map((drum: DrumConsumptionResponse) => (
                   <Card key={drum.productId} className="print:shadow-none">
                     <CardHeader>
-                      <CardDescription>{drum.productName}</CardDescription>
+                      <CardDescription>
+                        {formatBrandAndName(drum.productName, drum.productBrand)}
+                      </CardDescription>
                       <CardTitle className="text-xl">
                         {formatQuantity(drum.consumedLiters, 'LITER')}
                       </CardTitle>
@@ -496,7 +499,9 @@ export function DailyClosingPage() {
                     {report.drumPriceTypeConsumption.map(
                       (item: DrumPriceTypeConsumptionResponse) => (
                         <TableRow key={`${item.productId}-${item.priceType ?? 'UNCLASSIFIED'}`}>
-                          <TableCell>{item.productName}</TableCell>
+                          <TableCell>
+                            {formatBrandAndName(item.productName, item.productBrand)}
+                          </TableCell>
                           <TableCell>
                             <Badge
                               variant={item.priceType === 'SERVICE' ? 'default' : 'outline'}

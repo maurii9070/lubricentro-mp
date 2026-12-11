@@ -34,6 +34,7 @@ public interface SaleDetailRepository extends JpaRepository<SaleDetail, Long> {
             SELECT new com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse(
                 d.product.id,
                 d.product.name,
+                d.product.brand,
                 d.priceType,
                 SUM(d.quantity),
                 SUM(d.quantity * d.unitPriceSnapshot)
@@ -44,7 +45,7 @@ public interface SaleDetailRepository extends JpaRepository<SaleDetail, Long> {
               AND s.operationDate >= :from
               AND s.operationDate < :to
               AND d.product.category.name = :categoryName
-            GROUP BY d.product.id, d.product.name, d.priceType
+            GROUP BY d.product.id, d.product.name, d.product.brand, d.priceType
             ORDER BY d.product.name ASC, d.priceType ASC
             """)
     List<DrumPriceTypeConsumptionResponse> sumDrumSalesByPriceTypeBetween(
@@ -58,6 +59,7 @@ public interface SaleDetailRepository extends JpaRepository<SaleDetail, Long> {
             SELECT new com.lubricentromp.api.dto.DrumPriceTypeConsumptionResponse(
                 d.product.id,
                 d.product.name,
+                d.product.brand,
                 d.priceType,
                 SUM(d.quantity),
                 SUM(d.quantity * d.unitPriceSnapshot)
@@ -69,7 +71,7 @@ public interface SaleDetailRepository extends JpaRepository<SaleDetail, Long> {
               AND s.operationDate >= :from
               AND s.operationDate < :to
               AND d.product.category.name = :categoryName
-            GROUP BY d.product.id, d.product.name, d.priceType
+            GROUP BY d.product.id, d.product.name, d.product.brand, d.priceType
             ORDER BY d.product.name ASC, d.priceType ASC
             """)
     List<DrumPriceTypeConsumptionResponse> sumDrumSalesByPriceTypeAndShiftBetween(
