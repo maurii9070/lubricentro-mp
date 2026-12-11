@@ -15,6 +15,8 @@ export interface DailyClosingItemResponse {
   productId: number | null;
   description: string;
   productName: string;
+  productBrand: string | null;
+  categoryName: string | null;
   quantity: number;
   unit: SaleUnit;
   unitPrice: number;
@@ -39,12 +41,14 @@ export interface DailyClosingOperationResponse {
 export interface DrumConsumptionResponse {
   productId: number;
   productName: string;
+  productBrand: string | null;
   consumedLiters: number;
 }
 
 export interface DrumPriceTypeConsumptionResponse {
   productId: number;
   productName: string;
+  productBrand: string | null;
   priceType: PriceType | null;
   liters: number;
   amount: number;

@@ -1,3 +1,8 @@
+import {
+  getOilPresentation,
+  isFilterCategory,
+  type OilPresentation,
+} from '@/constants/categories';
 import { currencyFormatter, formatCurrency } from '@/lib/currency';
 import { paymentLabels } from '@/lib/labels';
 
@@ -8,6 +13,23 @@ import type {
 } from '@/types/report';
 
 export { currencyFormatter, formatCurrency };
+
+export interface ClosingDisplayItem {
+  displayName: string;
+  oilPresentation: OilPresentation | null;
+  quantityText: string;
+}
+
+export interface OperationSaleSummary {
+  vehiclePrefix: string | null;
+  items: ClosingDisplayItem[];
+  fallbackDescription: string;
+}
+
+const oilPresentationLabels: Record<OilPresentation, string> = {
+  DRUM: 'Tambor',
+  PACKAGED: 'Envasado',
+};
 
 const literFormatter = new Intl.NumberFormat('es-AR', {
   minimumFractionDigits: 2,
@@ -51,33 +73,79 @@ export function formatLongDate(isoDate: string): string {
   });
 }
 
-function compactProductName(name: string, unit: SaleUnit): string {
-  if (unit === 'LITER') return name;
-  const codeMatch = name.match(/\b[A-Z0-9]{2,5}[-/][A-Z0-9./-]{2,}\b/i);
-  return codeMatch ? codeMatch[0].toUpperCase() : name;
+export function formatBrandAndName(
+  name: string,
+  brand: string | null | undefined
+): string {
+  const normalizedName = name.trim();
+  const normalizedBrand = brand?.trim() ?? '';
+  if (!normalizedBrand) return normalizedName;
+  if (!normalizedName) return normalizedBrand;
+
+  const escapedBrand = normalizedBrand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const brandPattern = new RegExp(`(?:^|\\W)${escapedBrand}(?:$|\\W)`, 'i');
+  return brandPattern.test(normalizedName)
+    ? normalizedName
+    : `${normalizedBrand} ${normalizedName}`;
 }
 
-function formatItem(item: DailyClosingItemResponse): string {
-  const name = compactProductName(item.productName || item.description, item.unit);
-  return `${name} (${formatQuantity(item.quantity, item.unit)})`;
+function compactFilterCode(
+  name: string,
+  unit: SaleUnit,
+  categoryName: string | null | undefined
+): string | null {
+  if (unit === 'LITER') return null;
+  if (categoryName != null && !isFilterCategory(categoryName)) return null;
+  const codeMatch = name.match(/\b[A-Z0-9]{2,5}[-/][A-Z0-9./-]{2,}\b/i);
+  return codeMatch ? codeMatch[0].toUpperCase() : null;
+}
+
+function toClosingDisplayItem(item: DailyClosingItemResponse): ClosingDisplayItem {
+  const baseName = item.productName || item.description;
+  const filterCode = compactFilterCode(baseName, item.unit, item.categoryName);
+  const displayName =
+    filterCode ?? formatBrandAndName(baseName, item.productBrand);
+
+  return {
+    displayName,
+    oilPresentation: getOilPresentation(item.categoryName, item.unit),
+    quantityText: formatQuantity(item.quantity, item.unit),
+  };
+}
+
+export function buildOperationSaleSummary(
+  operation: DailyClosingOperationResponse
+): OperationSaleSummary {
+  const vehiclePrefix =
+    operation.operationType === 'SERVICE'
+      ? [
+          operation.brandModel ?? 'Vehículo',
+          operation.licensePlate ? `(${operation.licensePlate})` : null,
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : null;
+
+  return {
+    vehiclePrefix,
+    items: operation.items.map(toClosingDisplayItem),
+    fallbackDescription: operation.description,
+  };
 }
 
 export function describeOperationSale(operation: DailyClosingOperationResponse): string {
-  const items = operation.items.map(formatItem).join(', ');
-  const detail = items || operation.description;
+  const summary = buildOperationSaleSummary(operation);
+  const items = summary.items
+    .map((item) => {
+      const presentationTag = item.oilPresentation
+        ? ` [${oilPresentationLabels[item.oilPresentation]}]`
+        : '';
+      return `${item.displayName}${presentationTag} (${item.quantityText})`;
+    })
+    .join(', ');
+  const detail = items || summary.fallbackDescription;
 
-  if (operation.operationType !== 'SERVICE') {
-    return detail;
-  }
-
-  const vehicle = [
-    operation.brandModel ?? 'Vehículo',
-    operation.licensePlate ? `(${operation.licensePlate})` : null,
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  return `${vehicle}: ${detail}`;
+  return summary.vehiclePrefix ? `${summary.vehiclePrefix}: ${detail}` : detail;
 }
 
 export function describeOperationPayments(operation: DailyClosingOperationResponse): string {
