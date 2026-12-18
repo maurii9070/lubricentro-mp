@@ -38,3 +38,6 @@ build/
 # Entorno virtual y caché de los scripts de importación
 .venv/
 __pycache__/
+
+# Engram (memoria local del agente)
+.engram/
