@@ -68,7 +68,7 @@ export function ReviewSaleDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4 text-sm">
+        <div className="flex min-w-0 flex-col gap-4 text-sm">
           <div className="grid grid-cols-2 gap-2">
             <span className="text-muted-foreground">Tipo</span>
             <span className="font-medium">{operationLabels[operationType]}</span>
@@ -85,7 +85,9 @@ export function ReviewSaleDialog({
               <p className="font-medium">{selectedVehicle.licensePlate}</p>
               <p className="text-muted-foreground">{selectedVehicle.brandModel}</p>
               {mileage != null && <p className="text-muted-foreground">Km: {mileage}</p>}
-              {technicalNotes && <p className="text-muted-foreground">{technicalNotes}</p>}
+              {technicalNotes && (
+                <p className="break-words text-muted-foreground">{technicalNotes}</p>
+              )}
             </div>
           )}
 
@@ -95,16 +97,19 @@ export function ReviewSaleDialog({
                 <TableRow>
                   <TableHead>Ítem</TableHead>
                   <TableHead className="text-right">Cant.</TableHead>
-                  <TableHead className="text-right">P. Unit.</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">P. Unit.</TableHead>
                   <TableHead className="text-right">Subtotal</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {items.map((item) => (
                   <TableRow key={item.key}>
-                    <TableCell>
-                      <div className="flex flex-col">
-                        <span>{item.description}</span>
+                    <TableCell className="whitespace-normal break-words align-top">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="leading-snug">{item.description}</span>
+                        <span className="text-xs text-muted-foreground sm:hidden">
+                          P. unit.: {currencyFormatter.format(item.unitPrice)}
+                        </span>
                         {item.isDrumOil && item.priceType && (
                           <span className="text-xs text-muted-foreground">
                             Tarifa: {item.priceType === 'SERVICE' ? 'Service' : 'Particular'}
@@ -112,11 +117,13 @@ export function ReviewSaleDialog({
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="align-top text-right tabular-nums">
+                      {item.quantity}
+                    </TableCell>
+                    <TableCell className="hidden align-top text-right tabular-nums sm:table-cell">
                       {currencyFormatter.format(item.unitPrice)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="align-top text-right tabular-nums">
                       {currencyFormatter.format(item.quantity * item.unitPrice)}
                     </TableCell>
                   </TableRow>
