@@ -7,6 +7,8 @@ export interface PosCartItem {
   key: string;
   productId: number | null;
   description: string;
+  categoryName?: string | null;
+  productName?: string | null;
   isDrumOil: boolean;
   drumRemainingLiters: number | null;
   quantity: number;
