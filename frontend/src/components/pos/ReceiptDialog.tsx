@@ -91,7 +91,7 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3 text-sm">
+        <div className="flex min-w-0 flex-col gap-3 text-sm">
           <div className="grid grid-cols-2 gap-2">
             <span className="text-muted-foreground">Tipo</span>
             <span className="font-medium">{operationLabels[sale.operationType] ?? sale.operationType}</span>
@@ -111,7 +111,9 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
                 <p className="text-muted-foreground">Km: {sale.vehicleService.mileage}</p>
               )}
               {sale.vehicleService.technicalNotes && (
-                <p className="text-muted-foreground">{sale.vehicleService.technicalNotes}</p>
+                <p className="break-words text-muted-foreground">
+                  {sale.vehicleService.technicalNotes}
+                </p>
               )}
             </div>
           )}
@@ -122,26 +124,31 @@ export function ReceiptDialog({ open, onOpenChange, sale }: ReceiptDialogProps) 
                 <TableRow>
                   <TableHead>Ítem</TableHead>
                   <TableHead className="text-right">Cant.</TableHead>
-                  <TableHead className="text-right">P. Unit.</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">P. Unit.</TableHead>
                   <TableHead className="text-right">Subtotal</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {sale.items.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell>
-                      <div className="flex flex-col">
-                        <span>{item.description}</span>
+                    <TableCell className="whitespace-normal break-words align-top">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="leading-snug">{item.description}</span>
+                        <span className="text-xs text-muted-foreground sm:hidden">
+                          P. unit.: {currencyFormatter.format(item.unitPrice)}
+                        </span>
                         {item.priceType === 'SERVICE' && (
                           <span className="text-xs text-muted-foreground">Tarifa service</span>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="align-top text-right tabular-nums">
+                      {item.quantity}
+                    </TableCell>
+                    <TableCell className="hidden align-top text-right tabular-nums sm:table-cell">
                       {currencyFormatter.format(item.unitPrice)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="align-top text-right tabular-nums">
                       {currencyFormatter.format(item.subtotal)}
                     </TableCell>
                   </TableRow>
