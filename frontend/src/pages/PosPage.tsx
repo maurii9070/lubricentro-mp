@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Trash2 } from 'lucide-react';
+import { AlertCircle, Copy, Trash2 } from 'lucide-react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import { CartItemsTable } from '@/components/pos/CartItemsTable';
+import { CopyServiceDialog } from '@/components/pos/CopyServiceDialog';
 import { PaymentSummaryCard } from '@/components/pos/PaymentSummaryCard';
 import { ReviewSaleDialog } from '@/components/pos/ReviewSaleDialog';
 import { ProductSearchBox } from '@/components/pos/ProductSearchBox';
@@ -77,6 +78,7 @@ export function PosPage() {
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [copyServiceOpen, setCopyServiceOpen] = useState(false);
   const [receiptSale, setReceiptSale] = useState<SaleResponse | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
 
@@ -136,6 +138,8 @@ export function PosPage() {
     addItem({
       productId: product.id,
       description: product.code ? `${product.code} - ${product.name}` : product.name,
+      categoryName: product.categoryName,
+      productName: product.name,
       isDrumOil,
       drumRemainingLiters: isDrumOil ? (openDrumsByProduct.get(product.id) ?? null) : null,
       quantity: 1,
@@ -152,6 +156,8 @@ export function PosPage() {
     addItem({
       productId: null,
       description,
+      categoryName: null,
+      productName: description,
       isDrumOil: false,
       drumRemainingLiters: null,
       quantity: 1,
@@ -242,22 +248,34 @@ export function PosPage() {
             Registro de ventas rápidas y services de vehículos.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={items.length === 0 && !selectedVehicle && !isTotalOverridden}
-          onClick={() => {
-            if (items.length > 0) {
-              setClearDialogOpen(true);
-            } else {
-              resetPos();
-            }
-          }}
-        >
-          <Trash2 data-icon="inline-start" />
-          Limpiar venta
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={items.length === 0}
+            onClick={() => setCopyServiceOpen(true)}
+          >
+            <Copy data-icon="inline-start" />
+            Copiar service
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={items.length === 0 && !selectedVehicle && !isTotalOverridden}
+            onClick={() => {
+              if (items.length > 0) {
+                setClearDialogOpen(true);
+              } else {
+                resetPos();
+              }
+            }}
+          >
+            <Trash2 data-icon="inline-start" />
+            Limpiar venta
+          </Button>
+        </div>
       </div>
 
       {drumsError && (
@@ -377,6 +395,14 @@ export function PosPage() {
         open={receiptOpen}
         onOpenChange={setReceiptOpen}
         sale={receiptSale}
+      />
+
+      <CopyServiceDialog
+        open={copyServiceOpen}
+        onOpenChange={setCopyServiceOpen}
+        items={items}
+        baseTotal={baseTotal}
+        selectedVehicle={selectedVehicle}
       />
 
       <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
